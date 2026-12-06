@@ -133,6 +133,12 @@
      <input id="docRef" class="wide" placeholder="Booking reference (optional)">
      <textarea id="docNotes" class="wide" rows="2" placeholder="Notes (optional)"></textarea>
      <button class="wide" type="submit" id="docUploadBtn">＋ Upload document</button>
+     <div class="wide" style="border-top:1px solid var(--line);padding-top:12px;margin-top:4px">
+      <h3>Upload a complete folder</h3><p>Select a folder to discover supported files in all nested directories. Only PDF, JPG, PNG and WebP files are uploaded; each file must be 20 MB or smaller.</p>
+      <input id="docFolder" class="wide" type="file" webkitdirectory directory multiple aria-label="Choose a folder containing PDFs and images">
+      <div id="folderUploadSummary" class="tiny muted" aria-live="polite">No folder selected.</div>
+      <button type="button" class="wide" id="docFolderUploadBtn" disabled>＋ Upload supported files</button>
+     </div>
     </form>
    </div>
    <div class="doc-tools no-print">
@@ -247,6 +253,33 @@ $("documentForm").onsubmit=async e=>{
   $("documentForm").reset();await loadAll(true);notify("Document uploaded securely.");
  }catch(err){notify("Upload failed: "+(err.message||"Please try again."));}
  finally{btn.disabled=false;btn.textContent="＋ Upload document";}
+};
+
+const supportedDocTypes=new Set(["application/pdf","image/jpeg","image/png","image/webp"]);
+let folderFiles=[];
+$("docFolder").onchange=()=>{
+ const selected=Array.from($("docFolder").files||[]),accepted=selected.filter(f=>supportedDocTypes.has(f.type)&&f.size<=20*1024*1024),unsupported=selected.length-accepted.length;
+ folderFiles=accepted;
+ $("folderUploadSummary").textContent=selected.length?`${accepted.length} supported file(s) ready${unsupported?` · ${unsupported} skipped (unsupported format or over 20 MB)`:""}. Folder paths will be retained in document notes.`:"No folder selected.";
+ $("docFolderUploadBtn").disabled=!accepted.length||offlineMode;
+};
+$("docFolderUploadBtn").onclick=async()=>{
+ if(offlineMode||!folderFiles.length)return;
+ const files=[...folderFiles],btn=$("docFolderUploadBtn");btn.disabled=true;
+ let success=0,failed=[];
+ for(let i=0;i<files.length;i++){
+  const file=files[i],relativePath=file.webkitRelativePath||file.name,docId=crypto.randomUUID(),safeName=file.name.normalize("NFKD").replace(/[^\w.-]+/g,"_").slice(-120)||"document",path=`${activeTrip}/${docId}/${safeName}`;
+  btn.textContent=`Uploading ${i+1}/${files.length}…`;
+  try{
+   const up=await sb.storage.from("trip-documents").upload(path,file,{contentType:file.type,upsert:false});if(up.error)throw up.error;
+   const row={id:docId,trip_id:activeTrip,title:relativePath,document_type:$("docType").value,url:null,reference:"",storage_path:path,original_filename:file.name,mime_type:file.type,file_size:file.size,itinerary_item_id:$("docItinerary").value||null,notes:`Folder: ${relativePath}`,uploaded_by:user.id};
+   const ins=await sb.from("trip_documents").insert(row);if(ins.error){await sb.storage.from("trip-documents").remove([path]);throw ins.error;}
+   success++;
+  }catch(err){failed.push(`${relativePath}: ${err.message||"upload failed"}`);}
+ }
+ await loadAll(true);folderFiles=[];$("docFolder").value="";$("folderUploadSummary").textContent=`Completed: ${success} uploaded, ${failed.length} failed.`;
+ if(failed.length)notify(`${success} uploaded; ${failed.length} failed. First error: ${failed[0]}`);else notify(`${success} document(s) uploaded from folder.`);
+ btn.textContent="＋ Upload supported files";btn.disabled=true;
 };
 $("itineraryList").onclick=async e=>{const b=e.target.closest("[data-del-it]");if(b&&confirm("Delete this itinerary item?")){const {error}=await sb.from("itinerary_items").delete().eq("id",b.dataset.delIt);if(error)notify(error.message);else await loadAll(true)}};
 $("packingList").onclick=async e=>{const b=e.target.closest("[data-del-pack]");if(b&&confirm("Delete this packing item?")){const {error}=await sb.from("packing_items").delete().eq("id",b.dataset.delPack);if(error)notify(error.message);else await loadAll(true)}};
