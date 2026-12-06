@@ -1,0 +1,155 @@
+{
+  "trip": {
+    "name": "Japan Trip 2026–27",
+    "destination": "Tokyo · Osaka · Mount Fuji, Japan",
+    "start_date": "2026-12-26",
+    "end_date": "2027-01-06",
+    "currency": "INR"
+  },
+  "expenses": [
+    {
+      "date": "Upto 06 Feb 2027",
+      "category": "Visa",
+      "location": "Japan visa · BLR",
+      "amount": 27751,
+      "remark": "",
+      "vendor": "Atlys"
+    },
+    {
+      "date": "",
+      "category": "Cash",
+      "location": "YEN cash exchange",
+      "amount": 147000,
+      "remark": "¥250,000",
+      "vendor": "Niyo"
+    },
+    {
+      "date": "25 Dec 2026",
+      "category": "Flights",
+      "location": "Bangalore → Delhi",
+      "amount": 36899,
+      "remark": "",
+      "vendor": "Akasa Air · SmartBuy Ankit"
+    },
+    {
+      "date": "26 Dec 2026",
+      "category": "Flights",
+      "location": "Delhi → Tokyo",
+      "amount": 400000,
+      "remark": "AI-358 / AI-357 · Return 6 Jan: Tokyo → Delhi",
+      "vendor": "Air India · SmartBuy"
+    },
+    {
+      "date": "27–30 Dec 2026",
+      "category": "Hotel",
+      "location": "Shinjuku Washington Hotel Main · Tokyo",
+      "amount": 27617,
+      "remark": "1 single room",
+      "vendor": "SmartBuy Rajat"
+    },
+    {
+      "date": "27–30 Dec 2026",
+      "category": "Hotel",
+      "location": "Tokyo accommodation",
+      "amount": 98500,
+      "remark": "2 double rooms",
+      "vendor": "iShop"
+    },
+    {
+      "date": "30 Dec 2026 – 3 Jan 2027",
+      "category": "Hotel",
+      "location": "Ostay Vermillion Namba · Osaka",
+      "amount": 83855,
+      "remark": "2-room flat",
+      "vendor": "Agoda"
+    },
+    {
+      "date": "3–4 Jan 2027",
+      "category": "Hotel",
+      "location": "KASUITEI OHYA · Mount Fuji",
+      "amount": 17349,
+      "remark": "1 room · 2 guests",
+      "vendor": "EaseMyTrip"
+    },
+    {
+      "date": "3–4 Jan 2027",
+      "category": "Hotel",
+      "location": "Mount Fuji accommodation",
+      "amount": 34187,
+      "remark": "1 room · 3 guests",
+      "vendor": "iShop"
+    },
+    {
+      "date": "4–6 Jan 2027",
+      "category": "Hotel",
+      "location": "Shinjuku Washington Hotel · Tokyo",
+      "amount": 45513,
+      "remark": "3 rooms",
+      "vendor": "Agoda"
+    },
+    {
+      "date": "28 Dec 2026",
+      "category": "Attractions",
+      "location": "DisneySea · Tokyo",
+      "amount": 21131,
+      "remark": "",
+      "vendor": "Disney App"
+    },
+    {
+      "date": "",
+      "category": "Attractions",
+      "location": "Attraction booking",
+      "amount": 5658,
+      "remark": "",
+      "vendor": "Klook"
+    },
+    {
+      "date": "29 Dec 2026",
+      "category": "Attractions",
+      "location": "Tokyo Skytree · Tokyo",
+      "amount": 11886,
+      "remark": "",
+      "vendor": "Agoda"
+    },
+    {
+      "date": "",
+      "category": "Attractions",
+      "location": "Emerald Cruise UFO · Asakusa",
+      "amount": 5885,
+      "remark": "",
+      "vendor": "Suijo Web"
+    },
+    {
+      "date": "31 Dec 2026 – 1 Jan 2027",
+      "category": "Attractions",
+      "location": "Universal Studios Countdown · Osaka",
+      "amount": 49699,
+      "remark": "",
+      "vendor": "Klook + Trip"
+    },
+    {
+      "date": "30 Dec 2026",
+      "category": "Transport",
+      "location": "Tokyo → Osaka",
+      "amount": 44526,
+      "remark": "Train",
+      "vendor": ""
+    },
+    {
+      "date": "3 Jan 2027",
+      "category": "Transport",
+      "location": "Osaka → Mishima",
+      "amount": 33060,
+      "remark": "",
+      "vendor": ""
+    },
+    {
+      "date": "3 Jan 2027",
+      "category": "Transport",
+      "location": "Mishima → Mount Fuji",
+      "amount": 7000,
+      "remark": "Bus",
+      "vendor": "Klook"
+    }
+  ]
+}
