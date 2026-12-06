@@ -21,7 +21,8 @@ function bookingPDF() {
 
 function installFixture() {
   localStorage.setItem('active_traveler_skip', '1');
-  const trip = { id: 'trip-a', name: 'Japan with the family', destination: 'Tokyo · Osaka', start_date: '2027-01-01', end_date: '2027-01-04', currency: 'INR' };
+  localStorage.setItem('active_traveler', 'person-a');
+  const trip = { id: 'trip-a', name: 'Japan with the family', destination: 'Tokyo · Osaka', start_date: '2027-01-01', end_date: '2027-01-04', currency: 'INR', drive_folder_url: 'https://drive.google.com/drive/folders/example' };
   const second = { ...trip, id: 'trip-b', name: 'A weekend away' };
   const first = { id: 'activity-a', trip_id: trip.id, title: 'Explore Tokyo', item_date: '2027-01-01', item_time: '09:00', end_time: '11:00', activity_type: 'Sightseeing', location: 'Asakusa', address: '', map_url: '', notes: 'Meet by the entrance' };
   const secondActivity = { ...first, id: 'activity-b', title: 'Train to Osaka', item_date: '2027-01-02', activity_type: 'Train', location: 'Tokyo Station' };
@@ -29,6 +30,9 @@ function installFixture() {
   window.__db = { family_access: [{ user_id: 'test-user' }], trips: [trip, second], itinerary_items: [first, secondActivity], trip_documents: [doc, { ...doc, id: 'doc-b', title: 'Osaka train booking', itinerary_item_id: null, document_type: 'Transport' }, { ...doc, id: 'doc-c', title: 'Air India Flight', original_filename: 'Air India Flight.pdf', document_type: 'Flight', reference: '', storage_path: 'trip-a/doc-c/flight.pdf', mime_type: 'application/pdf', itinerary_item_id: null }], packing_items: [], expenses: [], expense_document_links: [], family_members: [] };
   window.__writes = [];
   window.__uploads = [];
+  window.__avatarUploads = [];
+  window.__removed = [];
+  window.__db.family_members = [{ id: 'person-a', label: 'Alex', avatar_path: null }, { id: 'person-b', label: 'Bella', avatar_path: null }, { id: 'person-c', label: 'Casey', avatar_path: null }];
   function query(table) {
     let action = 'select', payload, single = false;
     const filters = [];
@@ -79,12 +83,153 @@ function installFixture() {
   window.__mockClient = {
     from: query, channel: () => channel, removeChannel() {},
     auth: { getSession: async () => ({ data: { session: { user: { id: 'test-user' } } } }), onAuthStateChange() {}, signOut: async () => ({}) },
-    storage: { from: () => ({
-      upload: async (filePath, file) => { window.__uploads.push({ path: filePath, filename: file.name }); await new Promise(done => setTimeout(done, 40)); return { error: null }; },
-      remove: async () => ({ error: null }),
-      createSignedUrl: async () => ({ data: { signedUrl: '/fixture.pdf' }, error: null })
+    storage: { from: bucket => ({
+      upload: async (filePath, file) => {
+        if (bucket === 'family-avatars') {
+          const image = await createImageBitmap(file);
+          window.__avatarUploads.push({ path: filePath, type: file.type, size: file.size, width: image.width, height: image.height }); image.close();
+        } else window.__uploads.push({ path: filePath, filename: file.name });
+        await new Promise(done => setTimeout(done, 40)); return { error: null };
+      },
+      remove: async paths => { window.__removed.push({ bucket, paths }); return { error: null }; },
+      createSignedUrl: async () => ({ data: { signedUrl: bucket === 'family-avatars' ? '/icon-192.png' : '/fixture.pdf' }, error: null })
     }) }
   };
+}
+
+async function checkPersonalDocuments(page, artifactDir) {
+  await page.setViewportSize({ width: 1440, height: 1000 });
+  await page.evaluate(async () => {
+    const base = window.__db.trip_documents[0];
+    window.__db.trip_documents.push(
+      { ...base, id: 'personal-a', title: 'Alex visa', document_type: 'Visa', traveler_ids: ['person-a'], created_at: '2030-01-01' },
+      { ...base, id: 'personal-b', title: 'Bella insurance', document_type: 'Insurance', traveler_ids: ['person-b'], created_at: '2030-01-02' },
+      { ...base, id: 'other-trip-doc', trip_id: 'trip-b', title: 'Other trip ticket' }
+    );
+    await loadAll(true);
+    renderNextDocs({ id: 'activity-a' });
+  });
+  assert.equal(await page.locator('#documentsList [data-document-id="personal-a"]').count(), 1);
+  assert.equal(await page.locator('#documentsList [data-document-id="personal-b"]').count(), 0);
+  assert.equal(await page.locator('#documentsList [data-document-id="other-trip-doc"]').count(), 0);
+  assert.equal(await page.locator('#walletQuick [data-preview-doc="personal-b"],#nextDocs [data-preview-doc="personal-b"]').count(), 0);
+  assert.equal(await page.locator('#walletQuick [data-preview-doc="personal-a"],#nextDocs [data-preview-doc="personal-a"]').count(), 2);
+  assert.equal(await page.locator('#itineraryList [data-it-doc="personal-b"]').count(), 0);
+  assert.match(await page.locator('#walletViewTitle').textContent(), /Alex/);
+  assert.equal(await page.locator('a[href="https://drive.google.com/drive/folders/example"]').count(), 1, 'Drive folder has one entry point');
+  await page.locator('#docSearch').fill('Bella');
+  assert.equal(await page.locator('#documentsList .document-card').count(), 0, 'Search respects profile');
+  await page.locator('#docSearch').fill('');
+  await page.locator('#docFilter').selectOption('Visa');
+  assert.equal(await page.locator('#documentsList .document-card').count(), 1);
+  await page.locator('#docFilter').selectOption('');
+  const colors = await page.locator('#documentsList .document-card').evaluateAll(cards => cards.map(card => getComputedStyle(card).borderLeftColor));
+  assert.ok(new Set(colors).size >= 3, 'Document categories have distinct colours');
+  await page.screenshot({ path: path.join(artifactDir, 'wallet-desktop.png'), fullPage: true });
+
+  await page.locator('#openAllDocs').click();
+  const card = page.locator('#allDocsList [data-document-id="personal-b"]');
+  assert.equal(await card.count(), 1, 'Management library includes other profiles');
+  await card.locator('.document-manage > summary').click();
+  await card.locator('[data-doc-category]').selectOption('Hotel');
+  await page.waitForFunction(() => window.__db.trip_documents.find(doc => doc.id === 'personal-b').document_type === 'Hotel');
+  assert.equal(await card.locator('.document-manage').getAttribute('open') !== null, true, 'Editing preserves the open manager');
+  await card.locator('[data-select-all-travelers]').click();
+  await page.waitForFunction(() => !window.__db.trip_documents.find(doc => doc.id === 'personal-b').traveler_ids.length);
+  assert.equal(await card.locator('[data-traveler-option]:checked').count(), 3);
+  assert.equal(await page.locator('#documentsList [data-document-id="personal-b"]').count(), 1, 'Shared document appears immediately');
+  await card.locator('[data-traveler-option][value="person-a"]').uncheck();
+  await page.waitForFunction(() => window.__db.trip_documents.find(doc => doc.id === 'personal-b').traveler_ids.length === 2);
+  await card.locator('[data-traveler-option][value="person-c"]').uncheck();
+  await page.waitForFunction(() => window.__db.trip_documents.find(doc => doc.id === 'personal-b').traveler_ids.length === 1);
+  assert.deepEqual(await page.evaluate(() => window.__db.trip_documents.find(doc => doc.id === 'personal-b').traveler_ids), ['person-b']);
+  assert.equal(await page.locator('#documentsList [data-document-id="personal-b"]').count(), 0);
+  await page.evaluate(() => { window.__failNextWrite = 'People update interrupted'; });
+  await card.locator('[data-select-all-travelers]').click();
+  await page.waitForFunction(() => document.getElementById('toast').textContent.includes('People update interrupted'));
+  await page.waitForFunction(() => document.querySelectorAll('#allDocsList [data-document-id="personal-b"] [data-traveler-option]:checked').length === 1);
+  assert.deepEqual(await page.evaluate(() => window.__db.trip_documents.find(doc => doc.id === 'personal-b').traveler_ids), ['person-b']);
+  await page.locator('#allDocsTraveler').selectOption('person-a');
+  assert.equal(await card.count(), 0);
+  await page.locator('#allDocsModal [data-close]').click();
+
+  await page.locator('#walletProfileBtn').click();
+  await page.locator('[data-who="person-b"]').click();
+  assert.equal(await page.locator('#documentsList [data-document-id="personal-b"]').count(), 1);
+  assert.equal(await page.locator('#documentsList [data-document-id="personal-a"]').count(), 0);
+  await page.evaluate(() => setTraveler(''));
+  assert.equal(await page.locator('#documentsList [data-document-id^="personal-"]').count(), 0, 'No profile shows shared documents only');
+  await page.evaluate(() => setTraveler('person-a'));
+  const uploadPeople = page.locator('#docTravelers');
+  await uploadPeople.locator('[data-traveler-option][value="person-b"]').uncheck();
+  assert.deepEqual(await page.evaluate(() => selectedTravelers().traveler_ids), ['person-a', 'person-c']);
+  await page.locator('#docSearch').fill('Tokyo');
+  assert.equal(await uploadPeople.locator('[data-traveler-option]:checked').count(), 2, 'Upload selection survives filtering');
+  await page.locator('#docSearch').fill('');
+  await uploadPeople.locator('[data-select-all-travelers]').click();
+  assert.deepEqual(await page.evaluate(() => selectedTravelers()), { traveler_ids: [] });
+  await page.setViewportSize({ width: 390, height: 844 });
+}
+
+async function checkProfilePictures(page, artifactDir) {
+  await page.locator('#whoBtn').click();
+  const picture = { name: 'portrait.png', mimeType: 'image/png', buffer: await page.screenshot() };
+  let chooser = page.waitForEvent('filechooser');
+  await page.locator('[data-avatar-upload="person-a"]').click();
+  await (await chooser).setFiles(picture);
+  await page.waitForFunction(() => document.getElementById('profilePhotoStatus').textContent === 'Picture saved for Alex.');
+  const firstPath = await page.evaluate(() => window.__db.family_members[0].avatar_path);
+  assert.match(firstPath, /^person-a\/.+\.jpg$/);
+  assert.deepEqual(await page.evaluate(() => ({ width: window.__avatarUploads[0].width, height: window.__avatarUploads[0].height, type: window.__avatarUploads[0].type })), { width: 256, height: 256, type: 'image/jpeg' });
+  await page.waitForFunction(() => document.querySelector('#whoBtn .profile-avatar img')?.complete);
+  await page.screenshot({ path: path.join(artifactDir, 'profile-pictures-mobile.png') });
+  assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), 'Profile chooser fits mobile');
+  const audit = await new AxeBuilder({ page }).analyze();
+  assert.deepEqual(audit.violations.filter(v => ['critical', 'serious'].includes(v.impact)).map(v => ({ id: v.id, nodes: v.nodes.map(n => n.target) })), [], 'Profile chooser accessibility audit');
+
+  await page.evaluate(() => { window.__failNextWrite = 'Picture update interrupted'; });
+  chooser = page.waitForEvent('filechooser');
+  await page.locator('[data-avatar-upload="person-a"]').click();
+  await (await chooser).setFiles(picture);
+  await page.waitForFunction(() => document.getElementById('profilePhotoStatus').textContent.includes('Picture update interrupted'));
+  assert.equal(await page.evaluate(() => window.__db.family_members[0].avatar_path), firstPath, 'Failed replacement keeps the current picture');
+  assert.equal(await page.evaluate(() => window.__removed.some(row => row.paths.includes(window.__avatarUploads[1].path))), true, 'Failed replacement cleans up the new upload');
+  assert.equal(await page.evaluate(path => window.__removed.some(row => row.paths.includes(path)), firstPath), false);
+
+  chooser = page.waitForEvent('filechooser');
+  await page.locator('[data-avatar-upload="person-a"]').click();
+  await (await chooser).setFiles({ name: 'invalid.png', mimeType: 'image/png', buffer: Buffer.from('not an image') });
+  await page.waitForFunction(() => document.getElementById('profilePhotoStatus').textContent.includes('could not be opened'));
+  assert.equal(await page.evaluate(() => window.__avatarUploads.length), 2, 'Invalid picture never uploads');
+  chooser = page.waitForEvent('filechooser');
+  await page.locator('[data-avatar-upload="person-a"]').click();
+  await (await chooser).setFiles({ name: 'large.png', mimeType: 'image/png', buffer: Buffer.alloc(5 * 1024 * 1024 + 1) });
+  await page.waitForFunction(() => document.getElementById('profilePhotoStatus').textContent.includes('up to 5 MB'));
+  assert.equal(await page.evaluate(() => window.__avatarUploads.length), 2, 'Oversize picture never uploads');
+
+  chooser = page.waitForEvent('filechooser');
+  await page.locator('[data-avatar-upload="person-a"]').click();
+  await (await chooser).setFiles(picture);
+  await page.waitForFunction(() => document.getElementById('profilePhotoStatus').textContent === 'Picture saved for Alex.');
+  assert.notEqual(await page.evaluate(() => window.__db.family_members[0].avatar_path), firstPath);
+  assert.equal(await page.evaluate(path => window.__removed.some(row => row.paths.includes(path)), firstPath), true, 'Successful replacement removes the old picture');
+  await page.evaluate(async () => { avatarUrls.clear(); await loadAll(true); });
+  await page.waitForFunction(() => document.querySelector('#whoList [data-who="person-a"] img')?.complete);
+
+  await page.locator('[data-avatar-upload="person-b"]').click();
+  await page.locator('#profilePhotoFile').setInputFiles(picture);
+  await page.waitForFunction(() => document.getElementById('profilePhotoStatus').textContent === 'Picture saved for Bella.');
+  assert.match(await page.evaluate(() => window.__db.family_members[1].avatar_path), /^person-b\//, 'Pictures are stored per profile');
+  await page.evaluate(() => { offlineMode = true; render(); });
+  assert.equal(await page.locator('[data-avatar-upload="person-a"]').isDisabled(), true);
+  assert.equal(await page.locator('[data-avatar-remove="person-b"]').isDisabled(), true);
+  assert.equal(await page.locator('#docTravelers [data-select-all-travelers]').isDisabled(), true);
+  await page.evaluate(() => { offlineMode = false; render(); });
+  await page.locator('[data-avatar-remove="person-a"]').click();
+  await page.waitForFunction(() => document.getElementById('profilePhotoStatus').textContent === 'Picture removed for Alex.');
+  assert.equal(await page.locator('#whoBtn .profile-avatar img').count(), 0, 'Initials return after removal');
+  assert.ok(await page.evaluate(() => window.__db.family_members[1].avatar_path), 'Another profile keeps its picture');
+  await page.locator('#whoSkip').click();
 }
 
 async function run() {
@@ -214,6 +359,7 @@ async function run() {
     await page.locator('#documentsList [data-save-doc]').first().click();
     await page.waitForFunction(() => window.__db.trip_documents[0].title === 'Family Tokyo tickets');
     await page.locator('#documentUploadDetails > summary').click();
+    await checkPersonalDocuments(page, artifactDir);
     const folder = await mkdtemp(path.join(tmpdir(), 'fth-folder-test-'));
     await writeFile(path.join(folder, 'hotel-tokyo.pdf'), 'fixture');
     await writeFile(path.join(folder, 'train-osaka.pdf'), 'fixture');
@@ -228,6 +374,7 @@ async function run() {
     assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), 'Wallet remains usable on narrow phones');
     const walletAudit = await new AxeBuilder({ page }).analyze();
     assert.deepEqual(walletAudit.violations.filter(v => ['critical', 'serious'].includes(v.impact)).map(v => ({ id: v.id, nodes: v.nodes.map(n => n.target) })), [], 'Wallet accessibility audit');
+    await checkProfilePictures(page, artifactDir);
     const downloadPromise = page.waitForEvent('download');
     await page.locator('#exportBtn').click();
     const backup = JSON.parse(await readFile(await (await downloadPromise).path(), 'utf8'));
@@ -246,7 +393,7 @@ async function run() {
     await page.waitForFunction(() => !window.__db.itinerary_items.some(item => item.id === 'activity-a'));
     assert.equal(await page.evaluate(() => window.__db.trip_documents.find(doc => doc.id === 'doc-a').itinerary_item_id), null, 'Deleting activity keeps original documents');
     assert.deepEqual(errors, [], 'No browser runtime errors');
-    console.log('Passed browser workflows: day planning, edit/reschedule/delete, duplicate draft, failure recovery, document linking, search, JSON and actual PDF import, review/duplicates/retries, trip switching, offline controls, folder upload, complete backup, mobile overflow, and accessibility.');
+    console.log('Passed browser workflows: day planning, edit/reschedule/delete, duplicate draft, failure recovery, document linking, profile document filtering, select all people, category editing and colours, single Drive link, profile picture upload/resize/replace/remove/recovery, search, JSON and actual PDF import, review/duplicates/retries, trip switching, offline controls, folder upload, complete backup, mobile overflow, and accessibility.');
     console.log(`Screenshots: ${artifactDir}`);
   } finally {
     await browser?.close();

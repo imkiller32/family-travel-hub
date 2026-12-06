@@ -161,7 +161,7 @@
 
   function renderActivity(item, tripDocs) {
     const allLinked = tripDocs.filter(doc => doc.itinerary_item_id === item.id);
-    const linked = allLinked.filter(doc => !(doc.traveler_ids || []).length || !activeTraveler || doc.traveler_ids.includes(activeTraveler));
+    const linked = allLinked.filter(doc => documentForTraveler(doc));
     const map = directions(item);
     const disabled = offlineMode || saving || deleting.has(item.id) ? "disabled" : "";
     const note = esc(item.notes).replace(/\n/g, "<br>");
@@ -201,7 +201,7 @@
     dayNav.innerHTML = `<button type="button" class="planner-day-chip${selectedDay ? "" : " active"}" aria-pressed="${!selectedDay}" data-planner-day=""><strong>All days</strong><small>${items.length} ${items.length === 1 ? "activity" : "activities"}</small></button>${dates.map((date, index) => `<button type="button" class="planner-day-chip${date === selectedDay ? " active" : ""}${date === localDate() ? " today" : ""}" aria-pressed="${date === selectedDay}" data-planner-day="${date}"><strong>Day ${index + 1}</strong><span>${esc(fmtDate(date))}</span><small>${counts[date] || 0} ${(counts[date] || 0) === 1 ? "activity" : "activities"}</small></button>`).join("")}`;
     const query = $("itinerarySearch").value.trim().toLocaleLowerCase();
     const type = $("itineraryTypeFilter").value;
-    const visible = items.filter(item => (!selectedDay || item.item_date === selectedDay) && (!type || (item.activity_type || "Other") === type) && [item.title, item.location, item.address, item.notes, item.activity_type, ...tripDocs.filter(doc => doc.itinerary_item_id === item.id).map(doc => `${doc.title} ${doc.reference || ""}`)].join(" ").toLocaleLowerCase().includes(query));
+    const visible = items.filter(item => (!selectedDay || item.item_date === selectedDay) && (!type || (item.activity_type || "Other") === type) && [item.title, item.location, item.address, item.notes, item.activity_type, ...tripDocs.filter(doc => doc.itinerary_item_id === item.id && documentForTraveler(doc)).map(doc => `${doc.title} ${doc.reference || ""}`)].join(" ").toLocaleLowerCase().includes(query));
     const linkedCount = tripDocs.filter(doc => items.some(item => item.id === doc.itinerary_item_id)).length;
     summary.innerHTML = `<span class="planner-counts">${items.length} ${items.length === 1 ? "activity" : "activities"} · ${Object.keys(counts).length} planned ${Object.keys(counts).length === 1 ? "day" : "days"} · ${linkedCount} linked ${linkedCount === 1 ? "document" : "documents"}</span>${selectedDay || query || type ? `<span>${visible.length} matching ${visible.length === 1 ? "activity" : "activities"} <button type="button" class="outline small no-print" data-planner-clear>Clear filters</button></span>` : ""}${offlineMode ? '<span class="planner-offline">Offline · browsing saved plans</span>' : ""}`;
     if (!visible.length) {

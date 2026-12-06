@@ -58,3 +58,9 @@ Cloudflare Workers Builds can deploy this repository automatically on pushes to 
 
 ## Google Drive folder links
 Each trip can store one Google Drive folder URL. In an existing Supabase project, run `supabase-add-drive-folder.sql` once in the Supabase SQL Editor before deploying this app update. Then edit a trip and paste its Drive folder URL. The dashboard shows an **Open travel folder** link for that trip. Files remain in Google Drive; sharing permissions are managed by Google Drive.
+
+## Personal documents and profile pictures
+
+Wallet, Home quick access and itinerary ticket links show documents assigned to your selected traveller or shared with everyone. Without a selected profile, these views show shared documents. **Open document library** lists every traveller’s documents for updating categories, people and activity links. **Select all people** shares a document with everyone, including travellers added later; individual checkboxes limit it to the selected people.
+
+Run `supabase-profile-pictures-migration.sql` in Supabase SQL Editor after the profiles migration to enable display pictures. In the profile chooser, use **Add picture**, **Change picture** or **Remove** for each traveller. JPG, PNG and WebP images up to 5 MB are cropped to a square and resized in the browser. Pictures are saved in the private `family-avatars` bucket and appear in the chooser and active profile button on every device. This migration is additive and can be run again safely.
