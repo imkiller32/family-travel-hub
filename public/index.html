@@ -231,28 +231,40 @@ async function ensureSupabaseLibrary(){
  }
  throw lastError||new Error("Supabase JavaScript library is unavailable");
 }
-let initPromise=null, authListenerRegistered=false;
+let initPromise=null, supabaseClientPromise=null, authListenerRegistered=false;
+// One shared client initializer is used by page startup AND by the login/setup
+// forms. This prevents a fast submit or a failed first CDN request from leaving
+// sb=null until the user manually refreshes the page.
+async function ensureSupabaseClient(){
+ if(sb)return sb;
+ if(supabaseClientPromise)return supabaseClientPromise;
+ supabaseClientPromise=(async()=>{
+  await ensureSupabaseLibrary();
+  if(!window.supabase?.createClient)throw new Error("Supabase client API is unavailable after loading the library.");
+  sb=window.supabase.createClient(SUPABASE_URL,SUPABASE_ANON_KEY,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});
+  return sb;
+ })();
+ try{return await supabaseClientPromise}
+ finally{supabaseClientPromise=null}
+}
 function init(){
  if(initPromise)return initPromise;
  initPromise=(async()=>{
   if(!configured()){$("syncStatus").textContent="";return}
   try{
-   await ensureSupabaseLibrary();
-   if(!sb){
-    sb=window.supabase.createClient(SUPABASE_URL,SUPABASE_ANON_KEY,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});
-   }
+   await ensureSupabaseClient();
+   $("loginBtn").disabled=false;
+   $("setupBtn").disabled=false;
   }catch(err){
    $("syncStatus").textContent="Authentication library unavailable";
-   notify("Unable to load the login library: "+(err.message||"Check your connection and refresh."));
-   $("loginBtn").disabled=true;
-   $("setupBtn").disabled=true;
+   notify("Unable to initialize login: "+(err.message||"Check your connection and try signing in again."));
+   $("loginBtn").disabled=false;
+   $("setupBtn").disabled=false;
    initPromise=null;
    return;
   }
-
-  // Keep the client alive even if session restoration or trip loading temporarily fails.
-  $("loginBtn").disabled=false;
-  $("setupBtn").disabled=false;
+  // Session restoration is independent from client creation. A transient
+  // storage/session error must not discard the working Supabase client.
   try{
    const {data:{session},error}=await sb.auth.getSession();
    if(error)throw error;
@@ -279,8 +291,8 @@ function init(){
  return initPromise;
 }
 $("showSetup").onclick=()=>showSetup(true);$("showLogin").onclick=()=>showSetup(false);
-$("loginForm").onsubmit=async e=>{e.preventDefault();if(!configured())return notify("Add your Supabase URL and anon key to index.html first.");if(!sb)return notify("Login is not initialized. Check your internet connection and refresh the page.");const btn=$("loginBtn");btn.disabled=true;btn.textContent="Signing in…";try{const {data,error}=await sb.auth.signInWithPassword({email:usernameEmail($("loginUser").value),password:$("loginPass").value});if(error)throw error;await enterApp(data.user)}catch(err){notify(err.message||"Unable to sign in.")}finally{btn.disabled=false;btn.textContent="Sign in to your trips"}};
-$("setupForm").onsubmit=async e=>{e.preventDefault();if(!configured())return notify("Add your Supabase URL and anon key to index.html first.");if(!sb)return notify("Login is not initialized. Check your internet connection and refresh the page.");if($("setupPass").value!==$("setupPass2").value)return notify("Passwords do not match.");const btn=$("setupBtn");btn.disabled=true;btn.textContent="Creating account…";try{const {data,error}=await sb.auth.signUp({email:usernameEmail($("setupUser").value),password:$("setupPass").value});if(error)throw error;if(!data.session||!data.user)throw new Error("No session returned. In Supabase, turn OFF email confirmation and try again.");const {error:accessErr}=await sb.from("family_access").insert({user_id:data.user.id});if(accessErr)throw new Error("Account created, but family access setup failed: "+accessErr.message);await enterApp(data.user);notify("Family account created. Share the login securely with your family.")}catch(err){notify(err.message||"Unable to create account.")}finally{btn.disabled=false;btn.textContent="Create shared account"}};
+$("loginForm").onsubmit=async e=>{e.preventDefault();if(!configured())return notify("Add your Supabase URL and anon key to index.html first.");const btn=$("loginBtn");btn.disabled=true;btn.textContent="Connecting…";try{if(!sb)await ensureSupabaseClient();btn.textContent="Signing in…";const {data,error}=await sb.auth.signInWithPassword({email:usernameEmail($("loginUser").value),password:$("loginPass").value});if(error)throw error;await enterApp(data.user)}catch(err){notify("Login failed: "+(err.message||"Unable to initialize the login client."))}finally{btn.disabled=false;btn.textContent="Sign in to your trips"}};
+$("setupForm").onsubmit=async e=>{e.preventDefault();if(!configured())return notify("Add your Supabase URL and anon key to index.html first.");if($("setupPass").value!==$("setupPass2").value)return notify("Passwords do not match.");const btn=$("setupBtn");btn.disabled=true;btn.textContent="Connecting…";try{if(!sb)await ensureSupabaseClient();btn.textContent="Creating account…";const {data,error}=await sb.auth.signUp({email:usernameEmail($("setupUser").value),password:$("setupPass").value});if(error)throw error;if(!data.session||!data.user)throw new Error("No session returned. In Supabase, turn OFF email confirmation and try again.");const {error:accessErr}=await sb.from("family_access").insert({user_id:data.user.id});if(accessErr)throw new Error("Account created, but family access setup failed: "+accessErr.message);await enterApp(data.user);notify("Family account created. Share the login securely with your family.")}catch(err){notify("Account setup failed: "+(err.message||"Unable to initialize the login client."))}finally{btn.disabled=false;btn.textContent="Create shared account"}};
 $("logoutBtn").onclick=async()=>{if(sb)await sb.auth.signOut();showApp(false);cleanupRealtime()};
 async function enterApp(u){user=u;showApp(true);$("syncStatus").textContent="Checking family access…";const {data:access,error}=await sb.from("family_access").select("user_id").eq("user_id",u.id).maybeSingle();if(error||!access){await sb.auth.signOut();showApp(false);notify("This account is not authorized for this family dashboard.");return}await loadAll();subscribeRealtime()}
 function cleanupRealtime(){if(realtime&&sb)sb.removeChannel(realtime);realtime=null}
