@@ -61,6 +61,25 @@
  .panel,.stat{box-shadow:none;break-inside:avoid}
 }
 
+
+/* Supabase document centre */
+.doc-tools{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:10px 0}
+.doc-tools input,.doc-tools select{border:1px solid var(--line);border-radius:9px;padding:10px;background:#fff;min-width:150px}
+.doc-preview{position:fixed;inset:0;background:#101828dd;z-index:30;display:none;align-items:center;justify-content:center;padding:18px}
+.doc-preview.show{display:flex}
+.doc-preview-card{width:min(1000px,100%);height:min(90vh,850px);background:#fff;border-radius:14px;display:flex;flex-direction:column;overflow:hidden}
+.doc-preview-head{display:flex;align-items:center;justify-content:space-between;padding:10px 14px;border-bottom:1px solid var(--line);gap:10px}
+.doc-preview-body{flex:1;min-height:0;background:#f5f7fb;display:flex;align-items:center;justify-content:center;overflow:auto}
+.doc-preview-body iframe{width:100%;height:100%;border:0;background:#fff}
+.doc-preview-body img{max-width:100%;max-height:100%;object-fit:contain}
+.doc-file-meta{font-size:11px;color:var(--muted);margin-top:4px}
+@media(max-width:700px){
+ .doc-tools{display:grid;grid-template-columns:1fr}
+ .doc-tools input,.doc-tools select{width:100%;min-width:0}
+ .doc-preview{padding:7px;align-items:flex-end}
+ .doc-preview-card{height:90dvh;border-radius:14px 14px 8px 8px}
+}
+
 </style>
 </head>
 <body>
@@ -104,8 +123,23 @@
   </section>
   <section class="panel feature-panel" id="documentsPanel" hidden>
    <div class="panel-head"><div><h2>Travel document centre</h2><div class="tiny muted">Organise booking links and important references</div></div></div>
-   <form id="documentForm" class="inline-form no-print"><input id="docTitle" required placeholder="Document name (e.g. Tokyo hotel)"><select id="docType"><option>Flight</option><option>Hotel</option><option>Attraction</option><option>Visa</option><option>Insurance</option><option>Transport</option><option>Other</option></select><input id="docUrl" class="wide" type="url" required placeholder="HTTPS link to ticket / booking"><input id="docRef" class="wide" placeholder="Booking reference (optional)"><button class="wide" type="submit">＋ Add document</button></form>
-   <div class="feature-card" style="margin-top:12px"><b>Google Drive folder</b><p>Use the trip's existing folder link for complete ticket storage.</p><a id="docsDriveLink" target="_blank" rel="noopener noreferrer"></a></div>
+   <div class="feature-card no-print" style="margin:10px 0">
+    <h3>Upload a document</h3><p>Private family storage. PDF, JPG, PNG and WebP files up to 20 MB each.</p>
+    <form id="documentForm" class="inline-form">
+     <input id="docTitle" required placeholder="Document name (e.g. Tokyo hotel)">
+     <select id="docType"><option>Flight</option><option>Hotel</option><option>Attraction</option><option>Visa</option><option>Insurance</option><option>Transport</option><option>Other</option></select>
+     <input id="docFile" class="wide" type="file" accept=".pdf,.jpg,.jpeg,.png,.webp,application/pdf,image/jpeg,image/png,image/webp" required aria-label="Choose PDF or image file">
+     <select id="docItinerary" class="wide"><option value="">Whole trip (not linked to an activity)</option></select>
+     <input id="docRef" class="wide" placeholder="Booking reference (optional)">
+     <textarea id="docNotes" class="wide" rows="2" placeholder="Notes (optional)"></textarea>
+     <button class="wide" type="submit" id="docUploadBtn">＋ Upload document</button>
+    </form>
+   </div>
+   <div class="doc-tools no-print">
+    <input id="docSearch" type="search" placeholder="Search documents…" aria-label="Search documents">
+    <select id="docFilter" aria-label="Filter documents"><option value="">All document types</option><option>Flight</option><option>Hotel</option><option>Attraction</option><option>Visa</option><option>Insurance</option><option>Transport</option><option>Other</option></select>
+   </div>
+   <div class="feature-card" style="margin-top:12px"><b>Google Drive folder</b><p>Optional external folder link for this trip. It is separate from files uploaded here.</p><a id="docsDriveLink" target="_blank" rel="noopener noreferrer"></a></div>
    <div id="documentsList" class="feature-list"></div>
   </section>
   <section class="panel"><div class="panel-head"><h2>Category breakdown</h2><span class="tiny muted">Updates as expenses change</span></div><div id="breakdown" class="breakdown"></div></section>
@@ -115,6 +149,9 @@
 </div>
 <div class="modal" id="tripModal"><div class="dialog"><div class="dialog-head"><h2 id="tripModalTitle">Add a trip</h2><button class="close" data-close="tripModal">✕</button></div><form id="tripForm"><input id="tripId" type="hidden"><div class="form-grid"><div class="field full"><label>TRIP NAME</label><input id="tripName" required placeholder="e.g. Oman Family Holiday"></div><div class="field"><label>DESTINATION</label><input id="tripDestination" placeholder="e.g. Muscat, Oman"></div><div class="field"><label>CURRENCY DISPLAY</label><select id="tripCurrency"><option value="INR">INR — Indian Rupee</option><option value="USD">USD — US Dollar</option><option value="EUR">EUR — Euro</option><option value="JPY">JPY — Japanese Yen</option><option value="AED">AED — UAE Dirham</option><option value="CHF">CHF — Swiss Franc</option></select></div><div class="field"><label>START DATE</label><input id="tripStart" type="date"></div><div class="field"><label>END DATE</label><input id="tripEnd" type="date"></div><div class="field full"><label>GOOGLE DRIVE FOLDER LINK (OPTIONAL)</label><input id="tripDriveUrl" type="url" placeholder="https://drive.google.com/drive/folders/..."><small class="muted">Paste the folder link containing this trip’s flight, hotel and attraction tickets. Make sure your family has permission to access it.</small></div></div><div class="form-actions"><button type="button" class="secondary" data-close="tripModal">Cancel</button><button type="submit">Save trip</button></div></form></div></div>
 <div class="modal" id="expenseModal"><div class="dialog"><div class="dialog-head"><h2 id="expenseModalTitle">Add expense</h2><button class="close" data-close="expenseModal">✕</button></div><form id="expenseForm"><input id="expenseId" type="hidden"><div class="form-grid"><div class="field"><label>DATE / PERIOD</label><input id="expenseDate" placeholder="e.g. 27–30 Dec 2026"></div><div class="field"><label>CATEGORY</label><select id="expenseCategory"><option>Visa</option><option>Cash</option><option>Flights</option><option>Hotel</option><option>Insurance</option><option>SIM</option><option>Attractions</option><option>Transport</option><option>Food</option><option>Shopping</option><option>Other</option></select></div><div class="field"><label>LOCATION / ITEM</label><input id="expenseLocation" required placeholder="e.g. Tokyo → Osaka"></div><div class="field"><label>AMOUNT</label><input id="expenseAmount" type="number" min="0" step="0.01" required placeholder="Amount"></div><div class="field"><label>PAID CURRENCY</label><select id="expensePaidCurrency"><option>INR</option><option>JPY</option><option>USD</option><option>EUR</option><option>AED</option><option>CHF</option><option>GBP</option><option>SGD</option><option>HKD</option><option>MOP</option><option>MYR</option><option>THB</option></select></div><div class="field"><label>EXCHANGE RATE TO TRIP CURRENCY</label><input id="expenseRate" type="number" min="0.000001" step="0.000001" placeholder="1.00"></div><div class="field"><label>REMARK</label><input id="expenseRemark" placeholder="e.g. 2 rooms, 3 guests"></div><div class="field"><label>BOOKED VIA</label><input id="expenseVendor" placeholder="e.g. Agoda, SmartBuy"></div><div class="field full"><label>NOTES</label><textarea id="expenseNotes" rows="3" placeholder="Confirmation info or anything to remember"></textarea></div></div><div class="form-actions"><button type="button" class="secondary" data-close="expenseModal">Cancel</button><button type="submit">Save expense</button></div></form></div></div>
+<div class="doc-preview" id="docPreview" role="dialog" aria-modal="true" aria-label="Document preview">
+ <div class="doc-preview-card"><div class="doc-preview-head"><b id="docPreviewTitle">Document preview</b><div style="display:flex;gap:7px"><a id="docPreviewOpen" class="outline" target="_blank" rel="noopener noreferrer">Open in new tab</a><button type="button" class="secondary small" id="docPreviewClose">Close</button></div></div><div class="doc-preview-body" id="docPreviewBody"></div></div>
+</div>
 <div id="toast" class="toast hidden"></div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
@@ -183,19 +220,69 @@ function renderFeatures(t){
  $("itineraryList").innerHTML=its.length?its.map(x=>`<div class="feature-row"><div><b>${esc(x.item_date)} ${esc(x.item_time||"")}</b><div>${esc(x.title)}</div><small>${esc(x.location||"")}${x.notes?" · "+esc(x.notes):""}</small>${x.map_url?`<small><a href="${esc(x.map_url)}" target="_blank" rel="noopener">Open map ↗</a></small>`:""}</div><div class="row-actions"><button class="danger" data-del-it="${x.id}">Delete</button></div></div>`).join(""):'<div class="empty">No itinerary items yet.</div>';
  $("packingProgress").textContent=`${packs.filter(x=>x.is_packed).length}/${packs.length} packed`;
  $("packingList").innerHTML=packs.length?packs.map(x=>`<div class="feature-row"><label class="check-row"><input type="checkbox" data-pack-toggle="${x.id}" ${x.is_packed?"checked":""}><span><b style="${x.is_packed?"text-decoration:line-through;color:#899":" "}">${esc(x.item)}</b><small>${esc(x.category)}${x.assigned_to?" · "+esc(x.assigned_to):""}</small></span></label><div class="row-actions"><button class="danger" data-del-pack="${x.id}">Delete</button></div></div>`).join(""):'<div class="empty">Your packing list is empty.</div>';
- $("documentsList").innerHTML=docs.length?docs.map(x=>`<div class="feature-row"><div><b>${esc(x.title)}</b><small>${esc(x.document_type)}${x.reference?" · Ref: "+esc(x.reference):""}</small><small><a href="${esc(x.url)}" target="_blank" rel="noopener">Open document ↗</a></small></div><div class="row-actions"><button class="danger" data-del-doc="${x.id}">Delete</button></div></div>`).join(""):'<div class="empty">No individual documents added yet.</div>';
+ const q=($("docSearch")?.value||"").trim().toLowerCase(),cat=$("docFilter")?.value||"";
+ const visibleDocs=docs.filter(x=>(!cat||x.document_type===cat)&&[x.title,x.document_type,x.reference,x.notes,x.original_filename].join(" ").toLowerCase().includes(q));
+ $("documentsList").innerHTML=visibleDocs.length?visibleDocs.map(x=>`<div class="feature-row"><div style="min-width:0"><b>${esc(x.title)}</b><small>${esc(x.document_type)}${x.reference?" · Ref: "+esc(x.reference):""}${x.itinerary_item_id?" · Linked to itinerary":""}</small><small>${esc(x.original_filename||"External link")}${x.file_size?" · "+(Number(x.file_size)/1024/1024).toFixed(1)+" MB":""}</small><small>${esc(x.notes||"")}</small>${x.storage_path?`<button class="outline small" data-preview-doc="${x.id}">Preview / download</button>`:x.url?`<a href="${esc(x.url)}" target="_blank" rel="noopener">Open external document ↗</a>`:"<small>File reference unavailable</small>"}</div><div class="row-actions"><button class="danger" data-del-doc="${x.id}">Delete</button></div></div>`).join(""):'<div class="empty">No documents match this search, or none have been uploaded yet.</div>';
  const drive=$("docsDriveLink");if(t.drive_folder_url){drive.href=t.drive_folder_url;drive.textContent="Open this trip's Google Drive folder ↗"}else{drive.removeAttribute("href");drive.textContent="No Google Drive folder linked yet"}
+ const itSel=$("docItinerary"),oldIt=itSel.value;itSel.innerHTML='<option value="">Whole trip (not linked to an activity)</option>'+its.map(x=>`<option value="${x.id}">${esc(x.item_date)} · ${esc(x.title)}</option>`).join("");if(its.some(x=>x.id===oldIt))itSel.value=oldIt;
 }
 document.querySelectorAll("[data-tab]").forEach(b=>b.onclick=()=>{document.querySelectorAll("[data-tab]").forEach(x=>x.classList.toggle("active",x===b));document.querySelectorAll(".feature-panel").forEach(x=>x.hidden=x.id!==b.dataset.tab+"Panel");if(b.dataset.tab==="overview")document.querySelectorAll(".feature-panel").forEach(x=>x.hidden=true);if(b.dataset.tab==="expenses")document.querySelectorAll(".feature-panel").forEach(x=>x.hidden=true);});
 $("itineraryForm").onsubmit=async e=>{e.preventDefault();if(offlineMode)return;const payload={trip_id:activeTrip,item_date:$("itDate").value,item_time:$("itTime").value.trim(),title:$("itTitle").value.trim(),location:$("itLocation").value.trim(),map_url:$("itMap").value.trim(),notes:$("itNotes").value.trim()};const {error}=await sb.from("itinerary_items").insert(payload);if(error)notify(error.message);else{$("itineraryForm").reset();await loadAll(true);notify("Itinerary item added.")}};
 $("packingForm").onsubmit=async e=>{e.preventDefault();if(offlineMode)return;const {error}=await sb.from("packing_items").insert({trip_id:activeTrip,item:$("packItem").value.trim(),assigned_to:$("packOwner").value.trim(),category:$("packCategory").value});if(error)notify(error.message);else{$("packingForm").reset();await loadAll(true)}};
-$("documentForm").onsubmit=async e=>{e.preventDefault();if(offlineMode)return;let url;try{url=new URL($("docUrl").value)}catch{notify("Enter a valid HTTPS document URL.");return}if(url.protocol!=="https:"){notify("Only HTTPS links are accepted.");return}const {error}=await sb.from("trip_documents").insert({trip_id:activeTrip,title:$("docTitle").value.trim(),document_type:$("docType").value,url:url.href,reference:$("docRef").value.trim()});if(error)notify(error.message);else{$("documentForm").reset();await loadAll(true)}};
+$("documentForm").onsubmit=async e=>{
+ e.preventDefault();if(offlineMode)return;
+ const file=$("docFile").files[0];if(!file)return notify("Choose a PDF or image first.");
+ const allowed=["application/pdf","image/jpeg","image/png","image/webp"];
+ if(!allowed.includes(file.type))return notify("Supported formats: PDF, JPG, PNG and WebP.");
+ if(file.size>20*1024*1024)return notify("Each file must be 20 MB or smaller.");
+ const btn=$("docUploadBtn");btn.disabled=true;btn.textContent="Uploading…";
+ const docId=crypto.randomUUID(),safeName=file.name.normalize("NFKD").replace(/[^\w.-]+/g,"_").slice(-120)||"document";
+ const path=`${activeTrip}/${docId}/${safeName}`;
+ try{
+  const up=await sb.storage.from("trip-documents").upload(path,file,{contentType:file.type,upsert:false});
+  if(up.error)throw up.error;
+  const row={id:docId,trip_id:activeTrip,title:$("docTitle").value.trim(),document_type:$("docType").value,url:null,reference:$("docRef").value.trim(),storage_path:path,original_filename:file.name,mime_type:file.type,file_size:file.size,itinerary_item_id:$("docItinerary").value||null,notes:$("docNotes").value.trim(),uploaded_by:user.id};
+  const ins=await sb.from("trip_documents").insert(row);
+  if(ins.error){await sb.storage.from("trip-documents").remove([path]);throw ins.error;}
+  $("documentForm").reset();await loadAll(true);notify("Document uploaded securely.");
+ }catch(err){notify("Upload failed: "+(err.message||"Please try again."));}
+ finally{btn.disabled=false;btn.textContent="＋ Upload document";}
+};
 $("itineraryList").onclick=async e=>{const b=e.target.closest("[data-del-it]");if(b&&confirm("Delete this itinerary item?")){const {error}=await sb.from("itinerary_items").delete().eq("id",b.dataset.delIt);if(error)notify(error.message);else await loadAll(true)}};
 $("packingList").onclick=async e=>{const b=e.target.closest("[data-del-pack]");if(b&&confirm("Delete this packing item?")){const {error}=await sb.from("packing_items").delete().eq("id",b.dataset.delPack);if(error)notify(error.message);else await loadAll(true)}};
 $("packingList").onchange=async e=>{const b=e.target.closest("[data-pack-toggle]");if(b){const {error}=await sb.from("packing_items").update({is_packed:b.checked}).eq("id",b.dataset.packToggle);if(error)notify(error.message);else await loadAll(true)}};
-$("documentsList").onclick=async e=>{const b=e.target.closest("[data-del-doc]");if(b&&confirm("Delete this document link?")){const {error}=await sb.from("trip_documents").delete().eq("id",b.dataset.delDoc);if(error)notify(error.message);else await loadAll(true)}};
+$("documentsList").onclick=async e=>{
+ const preview=e.target.closest("[data-preview-doc]"),del=e.target.closest("[data-del-doc]");
+ if(preview){
+  const doc=documents.find(x=>x.id===preview.dataset.previewDoc);if(!doc)return;
+  try{
+   const {data,error}=await sb.storage.from("trip-documents").createSignedUrl(doc.storage_path,300);
+   if(error)throw error;
+   $("docPreviewTitle").textContent=doc.title;
+   $("docPreviewOpen").href=data.signedUrl;
+   const body=$("docPreviewBody");body.innerHTML="";
+   if(doc.mime_type==="application/pdf"){const frame=document.createElement("iframe");frame.title=doc.title;frame.src=data.signedUrl;body.appendChild(frame);}
+   else if(["image/jpeg","image/png","image/webp"].includes(doc.mime_type)){const img=document.createElement("img");img.alt=doc.title;img.src=data.signedUrl;body.appendChild(img);}
+   else{window.open(data.signedUrl,"_blank","noopener");return;}
+   $("docPreview").classList.add("show");
+  }catch(err){notify("Could not open document: "+err.message);}
+  return;
+ }
+ if(del&&confirm("Delete this document and its uploaded file?")){
+  const doc=documents.find(x=>x.id===del.dataset.delDoc);
+  try{
+   if(doc?.storage_path){const rm=await sb.storage.from("trip-documents").remove([doc.storage_path]);if(rm.error)throw rm.error;}
+   const {error}=await sb.from("trip_documents").delete().eq("id",del.dataset.delDoc);if(error)throw error;
+   await loadAll(true);notify("Document deleted.");
+  }catch(err){notify("Delete failed: "+err.message);}
+ }
+};
+$("docPreviewClose").onclick=()=>$("docPreview").classList.remove("show");
+$("docPreview").onclick=e=>{if(e.target.id==="docPreview")$("docPreview").classList.remove("show")};
+$("docSearch").oninput=()=>renderFeatures(trips.find(t=>t.id===activeTrip));
+$("docFilter").onchange=()=>renderFeatures(trips.find(t=>t.id===activeTrip));
 $("pdfBtn").onclick=()=>{const t=trips.find(x=>x.id===activeTrip);document.title=(t?.name||"Trip")+" - Family Travel Report";window.print()};
-$("excelBtn").onclick=()=>{const t=trips.find(x=>x.id===activeTrip),rows=expenses.filter(x=>x.trip_id===activeTrip);const data=[["Date","Category","Item","Original amount","Paid currency","Exchange rate","Trip currency amount","Vendor","Remark","Notes"],...rows.map(x=>[x.date,x.category,x.location,x.original_amount??x.amount,x.paid_currency||t.currency,x.exchange_rate||1,x.amount,x.vendor,x.remark,x.notes])];if(window.XLSX){const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet(data),"Expenses");const plan=[["Date","Time","Activity","Location","Map link","Notes"],...itinerary.filter(x=>x.trip_id===activeTrip).map(x=>[x.item_date,x.item_time,x.title,x.location,x.map_url,x.notes])];XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet(plan),"Itinerary");const pack=[["Item","Category","Assigned to","Packed"],...packing.filter(x=>x.trip_id===activeTrip).map(x=>[x.item,x.category,x.assigned_to,x.is_packed?"Yes":"No"])];XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet(pack),"Packing");const docs=[["Document","Type","URL","Reference"],...documents.filter(x=>x.trip_id===activeTrip).map(x=>[x.title,x.document_type,x.url,x.reference])];XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet(docs),"Documents");XLSX.writeFile(wb,(t.name||"trip").replace(/[^a-z0-9-_ ]/gi,"")+".xlsx")}else notify("Excel export library unavailable. Check your internet connection.")};
+$("excelBtn").onclick=()=>{const t=trips.find(x=>x.id===activeTrip),rows=expenses.filter(x=>x.trip_id===activeTrip);const data=[["Date","Category","Item","Original amount","Paid currency","Exchange rate","Trip currency amount","Vendor","Remark","Notes"],...rows.map(x=>[x.date,x.category,x.location,x.original_amount??x.amount,x.paid_currency||t.currency,x.exchange_rate||1,x.amount,x.vendor,x.remark,x.notes])];if(window.XLSX){const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet(data),"Expenses");const plan=[["Date","Time","Activity","Location","Map link","Notes"],...itinerary.filter(x=>x.trip_id===activeTrip).map(x=>[x.item_date,x.item_time,x.title,x.location,x.map_url,x.notes])];XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet(plan),"Itinerary");const pack=[["Item","Category","Assigned to","Packed"],...packing.filter(x=>x.trip_id===activeTrip).map(x=>[x.item,x.category,x.assigned_to,x.is_packed?"Yes":"No"])];XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet(pack),"Packing");const docs=[["Document","Type","Original filename","Reference","Notes"],...documents.filter(x=>x.trip_id===activeTrip).map(x=>[x.title,x.document_type,x.original_filename||"",x.reference,x.notes||""])];XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet(docs),"Documents");XLSX.writeFile(wb,(t.name||"trip").replace(/[^a-z0-9-_ ]/gi,"")+".xlsx")}else notify("Excel export library unavailable. Check your internet connection.")};
 window.addEventListener("online",()=>{if(sb&&user)loadAll(true)});window.addEventListener("offline",()=>{if($("syncStatus"))$("syncStatus").textContent="Offline · cached data will be available"});
 $("exportBtn").onclick=()=>{const t=trips.find(x=>x.id===activeTrip),list=expenses.filter(x=>x.trip_id===activeTrip);downloadFile((t.name||"trip").toLowerCase().replace(/[^a-z0-9]+/g,"-")+".json",JSON.stringify({trip:t,expenses:list},null,2),"application/json")};
 function downloadFile(name,data,type){const a=document.createElement("a"),url=URL.createObjectURL(new Blob([data],{type}));a.href=url;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)}
