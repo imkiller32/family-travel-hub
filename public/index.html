@@ -231,24 +231,52 @@ async function ensureSupabaseLibrary(){
  }
  throw lastError||new Error("Supabase JavaScript library is unavailable");
 }
-async function init(){
- if(!configured()){$("syncStatus").textContent="";return}
- try{
-  await ensureSupabaseLibrary();
-  sb=window.supabase.createClient(SUPABASE_URL,SUPABASE_ANON_KEY,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});
-  const {data:{session},error}=await sb.auth.getSession();
-  if(error)throw error;
-  if(session)await enterApp(session.user);
-  sb.auth.onAuthStateChange(async(event,session)=>{if(event==="SIGNED_OUT"){showApp(false);cleanupRealtime()}});
+let initPromise=null, authListenerRegistered=false;
+function init(){
+ if(initPromise)return initPromise;
+ initPromise=(async()=>{
+  if(!configured()){$("syncStatus").textContent="";return}
+  try{
+   await ensureSupabaseLibrary();
+   if(!sb){
+    sb=window.supabase.createClient(SUPABASE_URL,SUPABASE_ANON_KEY,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});
+   }
+  }catch(err){
+   $("syncStatus").textContent="Authentication library unavailable";
+   notify("Unable to load the login library: "+(err.message||"Check your connection and refresh."));
+   $("loginBtn").disabled=true;
+   $("setupBtn").disabled=true;
+   initPromise=null;
+   return;
+  }
+
+  // Keep the client alive even if session restoration or trip loading temporarily fails.
   $("loginBtn").disabled=false;
   $("setupBtn").disabled=false;
- }catch(err){
-  sb=null;
-  $("syncStatus").textContent="Authentication library unavailable";
-  notify("Unable to initialize login: "+(err.message||"Supabase library could not be loaded. Check your connection and refresh."));
-  $("loginBtn").disabled=true;
-  $("setupBtn").disabled=true;
- }
+  try{
+   const {data:{session},error}=await sb.auth.getSession();
+   if(error)throw error;
+   if(session){
+    try{await enterApp(session.user)}
+    catch(err){
+     showApp(false);
+     $("syncStatus").textContent="Connected to login; unable to load trips";
+     notify("Signed in, but could not load your trips: "+(err.message||String(err)));
+    }
+   }
+  }catch(err){
+   showApp(false);
+   $("syncStatus").textContent="Login ready; session check failed";
+   notify("Could not restore the saved session: "+(err.message||String(err))+". You can still sign in.");
+  }
+  if(!authListenerRegistered){
+   sb.auth.onAuthStateChange(async(event,session)=>{
+    if(event==="SIGNED_OUT"){showApp(false);cleanupRealtime()}
+   });
+   authListenerRegistered=true;
+  }
+ })();
+ return initPromise;
 }
 $("showSetup").onclick=()=>showSetup(true);$("showLogin").onclick=()=>showSetup(false);
 $("loginForm").onsubmit=async e=>{e.preventDefault();if(!configured())return notify("Add your Supabase URL and anon key to index.html first.");if(!sb)return notify("Login is not initialized. Check your internet connection and refresh the page.");const btn=$("loginBtn");btn.disabled=true;btn.textContent="Signing in…";try{const {data,error}=await sb.auth.signInWithPassword({email:usernameEmail($("loginUser").value),password:$("loginPass").value});if(error)throw error;await enterApp(data.user)}catch(err){notify(err.message||"Unable to sign in.")}finally{btn.disabled=false;btn.textContent="Sign in to your trips"}};
@@ -257,7 +285,7 @@ $("logoutBtn").onclick=async()=>{if(sb)await sb.auth.signOut();showApp(false);cl
 async function enterApp(u){user=u;showApp(true);$("syncStatus").textContent="Checking family access…";const {data:access,error}=await sb.from("family_access").select("user_id").eq("user_id",u.id).maybeSingle();if(error||!access){await sb.auth.signOut();showApp(false);notify("This account is not authorized for this family dashboard.");return}await loadAll();subscribeRealtime()}
 function cleanupRealtime(){if(realtime&&sb)sb.removeChannel(realtime);realtime=null}
 function subscribeRealtime(){cleanupRealtime();realtime=sb.channel("family-travel-live").on("postgres_changes",{event:"*",schema:"public",table:"trips"},()=>loadAll(true)).on("postgres_changes",{event:"*",schema:"public",table:"expenses"},()=>loadAll(true)).subscribe(status=>{$("syncStatus").textContent=status==="SUBSCRIBED"?"● Live sync connected":"Sync: "+status.toLowerCase()})}
-async function loadAll(silent=false){try{const [t,e,i,k,d,m]=await Promise.all([sb.from("trips").select("*").order("created_at",{ascending:true}),sb.from("expenses").select("*").order("created_at",{ascending:true}),sb.from("itinerary_items").select("*").order("item_date").order("item_time"),sb.from("packing_items").select("*").order("created_at"),sb.from("trip_documents").select("*").order("created_at",{ascending:false}),sb.from("expense_document_links").select("*")]);for(const r of [t,e,i,k,d,m])if(r.error)throw r.error;trips=t.data||[];expenses=e.data||[];itinerary=i.data||[];packing=k.data||[];documents=d.data||[];expenseLinks=m.data||[];if(!trips.length){await seedJapan();return}if(!activeTrip||!trips.some(x=>x.id===activeTrip))activeTrip=trips[0].id;render();localStorage.setItem("fth-cache-v2",JSON.stringify({trips,expenses,itinerary,packing,documents,expenseLinks,activeTrip,cachedAt:new Date().toISOString()}));offlineMode=false;if(!silent)$("syncStatus").textContent="● Shared cloud data loaded"}catch(err){const cache=localStorage.getItem("fth-cache-v2");if(cache){const c=JSON.parse(cache);trips=c.trips||[];expenses=c.expenses||[];itinerary=c.itinerary||[];packing=c.packing||[];documents=c.documents||[];expenseLinks=c.expenseLinks||[];activeTrip=c.activeTrip;render();offlineMode=true;$("syncStatus").textContent="Offline mode · showing last saved data";notify("Offline: showing the last cached trip data. Changes are disabled until you reconnect.")}else{notify("Could not load shared data: "+err.message);$("syncStatus").textContent="Database connection issue"}}}
+async function loadAll(silent=false){try{const [t,e,i,k,d,m]=await Promise.all([sb.from("trips").select("*").order("created_at",{ascending:true}),sb.from("expenses").select("*").order("created_at",{ascending:true}),sb.from("itinerary_items").select("*").order("item_date").order("item_time"),sb.from("packing_items").select("*").order("created_at"),sb.from("trip_documents").select("*").order("created_at",{ascending:false}),sb.from("expense_document_links").select("*")]);for(const r of [t,e,i,k,d,m])if(r.error)throw r.error;trips=t.data||[];expenses=e.data||[];itinerary=i.data||[];packing=k.data||[];documents=d.data||[];expenseLinks=m.data||[];offlineMode=false;if(!trips.length){await seedJapan();return}if(!activeTrip||!trips.some(x=>x.id===activeTrip))activeTrip=trips[0].id;render();localStorage.setItem("fth-cache-v2",JSON.stringify({trips,expenses,itinerary,packing,documents,expenseLinks,activeTrip,cachedAt:new Date().toISOString()}));if(!silent)$("syncStatus").textContent="● Shared cloud data loaded"}catch(err){const cache=localStorage.getItem("fth-cache-v2");if(cache){const c=JSON.parse(cache);trips=c.trips||[];expenses=c.expenses||[];itinerary=c.itinerary||[];packing=c.packing||[];documents=c.documents||[];expenseLinks=c.expenseLinks||[];activeTrip=c.activeTrip;offlineMode=true;render();$("syncStatus").textContent="Offline mode · showing last saved data";notify("Offline: showing the last cached trip data. Changes are disabled until you reconnect.")}else{offlineMode=true;notify("Could not load shared data: "+err.message);$("syncStatus").textContent="Database connection issue"}}}
 async function seedJapan(){const {data:trip,error}=await sb.from("trips").insert({name:"Japan Trip 2026–27",destination:"Tokyo · Osaka · Mount Fuji, Japan",start_date:"2026-12-26",end_date:"2027-01-06",currency:"INR"}).select().single();if(error)throw error;const rows=JAPAN_EXPENSES.map(x=>({...x,trip_id:trip.id}));const {error:exErr}=await sb.from("expenses").insert(rows);if(exErr)throw exErr;activeTrip=trip.id;await loadAll();notify("Your Japan trip and all 18 original expense entries have been added.")}
 function render(){const sel=$("tripSelect"),prev=activeTrip;sel.innerHTML=trips.map(t=>`<option value="${t.id}">${esc(t.name)}</option>`).join("");if(prev&&trips.some(t=>t.id===prev))sel.value=prev;else if(trips[0]){activeTrip=trips[0].id;sel.value=activeTrip}const t=trips.find(x=>x.id===activeTrip);if(!t)return;const driveBtn=$("driveFolderBtn");if(t.drive_folder_url){driveBtn.href=t.drive_folder_url;driveBtn.classList.remove("hidden")}else{driveBtn.removeAttribute("href");driveBtn.classList.add("hidden")}const list=expenses.filter(x=>x.trip_id===activeTrip);const total=list.reduce((s,x)=>s+Number(x.amount||0),0),sums={};list.forEach(x=>sums[x.category]=(sums[x.category]||0)+Number(x.amount||0));const sorted=Object.entries(sums).sort((a,b)=>b[1]-a[1]);$("heroTitle").textContent=t.name;$("heroSubtitle").textContent=[t.destination,t.start_date&&t.end_date?new Date(t.start_date+"T00:00:00").toLocaleDateString()+" – "+new Date(t.end_date+"T00:00:00").toLocaleDateString():""].filter(Boolean).join(" · ")||"Your shared family trip";$("total").textContent=money(total,t.currency);$("count").textContent=list.length;$("largest").textContent=sorted[0]?.[0]||"—";$("largestAmount").textContent=sorted[0]?money(sorted[0][1],t.currency):"—";$("average").textContent=money(list.length?total/list.length:0,t.currency);$("breakdown").innerHTML=sorted.map(([k,v])=>`<div class="break-item"><b>${esc(k)}</b><strong>${money(v,t.currency)}</strong><div class="bar"><i style="width:${total?v/total*100:0}%"></i></div><span class="tiny muted">${total?(v/total*100).toFixed(1):0}% of trip spend</span></div>`).join("")||'<span class="muted tiny">No expenses yet.</span>';$("tripMeta").textContent=`${t.destination||"Destination not set"} · ${list.length} expense entries`;const filter=$("categoryFilter"),old=filter.value,cats=[...new Set(list.map(x=>x.category))].sort();filter.innerHTML='<option value="">All categories</option>'+cats.map(c=>`<option value="${esc(c)}">${esc(c)}</option>`).join("");filter.value=cats.includes(old)?old:"";const q=$("search").value.toLowerCase();const shown=list.filter(x=>(!filter.value||x.category===filter.value)&&[x.date,x.category,x.location,x.remark,x.vendor,x.notes].join(" ").toLowerCase().includes(q));$("emptyState").classList.toggle("hidden",shown.length>0);$("expenseRows").innerHTML=shown.map(x=>`<tr><td>${esc(x.date||"—")}</td><td><span class="pill">${esc(x.category)}</span></td><td><b>${esc(x.location)}</b></td><td class="amount">${money(x.amount,t.currency)}${x.paid_currency&&x.paid_currency!==t.currency?`<div class="muted">${esc(x.paid_currency)} ${Number(x.original_amount||0).toLocaleString()} · rate ${esc(x.exchange_rate||"—")}</div>`:""}</td><td><div>${esc(x.remark||"")}</div><div class="muted">${esc(x.vendor||"")}</div>${x.notes?`<div class="muted">${esc(x.notes)}</div>`:""}</td><td><div class="actions"><button class="outline small" data-attach-exp="${x.id}">Docs (${expenseLinks.filter(a=>a.expense_id===x.id).length})</button><button class="secondary small" data-edit-exp="${x.id}">Edit</button><button class="danger small" data-del-exp="${x.id}">Delete</button></div></td></tr>`).join("");renderFeatures(t);
  const upcoming=itinerary.filter(x=>x.trip_id===activeTrip).sort((a,b)=>(a.item_date||"").localeCompare(b.item_date||"")||(a.item_time||"").localeCompare(b.item_time||""));
@@ -290,7 +318,18 @@ function renderFeatures(t){
  const itSel=$("docItinerary"),oldIt=itSel.value;itSel.innerHTML='<option value="">Whole trip (not linked to an activity)</option>'+its.map(x=>`<option value="${x.id}">${esc(x.item_date)} · ${esc(x.title)}</option>`).join("");if(its.some(x=>x.id===oldIt))itSel.value=oldIt;
 }
 function showTab(tab){document.querySelectorAll("[data-tab]").forEach(x=>x.classList.toggle("active",x.dataset.tab===tab));document.querySelectorAll(".feature-panel").forEach(x=>x.hidden=x.id!==tab+"Panel");window.scrollTo({top:0,behavior:"smooth"});}
-document.querySelectorAll("[data-tab]").forEach(b=>b.onclick=()=>showTab(b.dataset.tab));document.querySelectorAll("[data-goto]").forEach(b=>b.onclick=()=>showTab(b.dataset.goto));
+// Use delegated capture-phase handling so navigation continues to work even if
+// individual button onclick properties are overwritten or the nav is re-rendered.
+if(!window.__fthNavigationHandlerInstalled){
+ window.__fthNavigationHandlerInstalled=true;
+ document.addEventListener("click",event=>{
+  const target=event.target instanceof Element?event.target:null;
+  const tabButton=target?.closest("[data-tab]");
+  if(tabButton){event.preventDefault();showTab(tabButton.dataset.tab);return;}
+  const gotoButton=target?.closest("[data-goto]");
+  if(gotoButton){event.preventDefault();showTab(gotoButton.dataset.goto);}
+ },true);
+}
 $("itineraryForm").onsubmit=async e=>{e.preventDefault();if(offlineMode)return;const payload={trip_id:activeTrip,item_date:$("itDate").value,item_time:$("itTime").value.trim(),title:$("itTitle").value.trim(),location:$("itLocation").value.trim(),map_url:$("itMap").value.trim(),notes:$("itNotes").value.trim()};const {error}=await sb.from("itinerary_items").insert(payload);if(error)notify(error.message);else{$("itineraryForm").reset();await loadAll(true);notify("Itinerary item added.")}};
 $("packingForm").onsubmit=async e=>{e.preventDefault();if(offlineMode)return;const {error}=await sb.from("packing_items").insert({trip_id:activeTrip,item:$("packItem").value.trim(),assigned_to:$("packOwner").value.trim(),category:$("packCategory").value});if(error)notify(error.message);else{$("packingForm").reset();await loadAll(true)}};
 $("documentForm").onsubmit=async e=>{
