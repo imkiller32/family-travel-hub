@@ -22,3 +22,6 @@ do $$ declare t text; begin
     exception when duplicate_object then null; end;
   end loop;
 end $$;
+
+-- v8: names as printed on tickets, used to match PDFs to people
+alter table public.family_members add column if not exists match_names text not null default '';

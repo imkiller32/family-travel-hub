@@ -172,6 +172,7 @@ button,input,select,textarea{font-family:'DM Sans',sans-serif}button{font-weight
 .who-add{display:flex;gap:8px;margin:0 0 12px}.who-add input{flex:1;min-width:0;border:1px solid #dce7de;border-radius:12px;padding:10px 12px;min-height:46px}
 @media(max-width:760px){.toast{bottom:calc(96px + env(safe-area-inset-bottom));z-index:60}.feature-nav button,.tripbar>button,.hero-actions button,.hero-actions a{font-size:12px!important}}
 @media(max-width:700px){.stats{display:grid!important;grid-template-columns:1fr;margin:8px 0}.stats .stat:not(:first-child){display:none}}
+.doc-tag{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center;margin-top:8px}.doc-tag select{min-height:36px;border:1px solid #dce6e1;border-radius:9px;padding:6px 8px;max-width:100%}.who-names summary{cursor:pointer;font-weight:700;margin:4px 0 8px}.who-names{margin-bottom:12px}
 </style>
 </head>
 <body>
@@ -247,7 +248,7 @@ button,input,select,textarea{font-family:'DM Sans',sans-serif}button{font-weight
      </div>
     </form>
    </div>
-   <div class="doc-tools no-print">
+   <div class="doc-tools no-print"><button type="button" class="outline" id="syncDocsBtn" data-sync-docs>🔎 Match tickets to my trip</button>
     <input id="docSearch" type="search" placeholder="Search documents…" aria-label="Search documents">
     <select id="docFilter" aria-label="Filter documents"><option value="">All document types</option><option>Flight</option><option>Hotel</option><option>Attraction</option><option>Visa</option><option>Insurance</option><option>Transport</option><option>Other</option></select>
    </div>
@@ -265,7 +266,7 @@ button,input,select,textarea{font-family:'DM Sans',sans-serif}button{font-weight
 <div class="doc-preview" id="docPreview" role="dialog" aria-modal="true" aria-label="Document preview">
  <div class="doc-preview-card"><div class="doc-preview-head"><b id="docPreviewTitle">Document preview</b><div style="display:flex;gap:7px"><a id="docPreviewOpen" class="outline" target="_blank" rel="noopener noreferrer">Open in new tab</a><button type="button" class="secondary small" id="docPreviewClose">Close</button></div></div><div class="doc-preview-body" id="docPreviewBody"></div></div>
 </div>
-<div id="whoView" class="who-view" role="dialog" aria-modal="true" aria-labelledby="whoTitle"><div class="who-card"><h2 id="whoTitle">Who's travelling?</h2><p class="muted">Tap your name and your own tickets show first. You can change this any time.</p><div id="whoList" class="who-list"></div><form id="whoAdd" class="who-add"><label class="sr-only" for="whoName">Add a family member</label><input id="whoName" placeholder="Add a name, e.g. Mom" required><button type="submit" class="outline">＋ Add</button></form><button type="button" class="secondary" id="whoSkip">Skip for now</button></div></div>
+<div id="whoView" class="who-view" role="dialog" aria-modal="true" aria-labelledby="whoTitle"><div class="who-card"><h2 id="whoTitle">Who's travelling?</h2><p class="muted">Tap your name and your own tickets show first. You can change this any time.</p><div id="whoList" class="who-list"></div><form id="whoAdd" class="who-add"><label class="sr-only" for="whoName">Add a family member</label><input id="whoName" placeholder="Add a name, e.g. Mom" required><button type="submit" class="outline">＋ Add</button></form><details class="who-names"><summary>Names as printed on tickets (lets the app match your PDFs)</summary><div id="whoNames"></div></details><button type="button" class="secondary" id="whoSkip">Skip for now</button></div></div>
 <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
@@ -445,7 +446,7 @@ function renderFeatures(t){
  $("packingList").innerHTML=packs.length?packs.map(x=>`<div class="feature-row"><label class="check-row"><input type="checkbox" data-pack-toggle="${x.id}" ${x.is_packed?"checked":""}><span><b style="${x.is_packed?"text-decoration:line-through;color:#899":" "}">${esc(x.item)}</b><small>${esc(x.category)}${x.assigned_to?" · "+esc(x.assigned_to):""}</small></span></label><div class="row-actions"><button class="danger" data-del-pack="${x.id}">Delete</button></div></div>`).join(""):'<div class="empty">Your packing list is empty.</div>';
  const q=($("docSearch")?.value||"").trim().toLowerCase(),cat=$("docFilter")?.value||"";
  const visibleDocs=docs.filter(x=>(!cat||x.document_type===cat)&&[x.title,x.document_type,x.reference,x.notes,x.original_filename].join(" ").toLowerCase().includes(q));
- $("documentsList").innerHTML=visibleDocs.length?visibleDocs.map(x=>`<div class="feature-row"><div style="min-width:0"><b>${esc(x.title)}</b><small>${esc(x.document_type)}${x.reference?" · Ref: "+esc(x.reference):""}${x.itinerary_item_id?" · Linked to itinerary":""}${travelerText(x)}</small><small>${esc(x.original_filename||"External link")}${x.file_size?" · "+(Number(x.file_size)/1024/1024).toFixed(1)+" MB":""}</small><small>${esc(x.notes||"")}</small>${x.storage_path?`<button class="outline small" data-preview-doc="${x.id}">Preview / download</button>`:x.url?`<a href="${esc(x.url)}" target="_blank" rel="noopener">Open external document ↗</a>`:"<small>File reference unavailable</small>"}</div><div class="row-actions"><button class="danger" data-del-doc="${x.id}">Delete</button></div></div>`).join(""):'<div class="empty">No documents match this search, or none have been uploaded yet.</div>';
+ $("documentsList").innerHTML=visibleDocs.length?visibleDocs.map(x=>`<div class="feature-row"><div style="min-width:0"><b>${esc(x.title)}</b><small>${esc(x.document_type)}${x.reference?" · Ref: "+esc(x.reference):""}${x.itinerary_item_id?" · Linked to itinerary":""}${travelerText(x)}</small><small>${esc(x.original_filename||"External link")}${x.file_size?" · "+(Number(x.file_size)/1024/1024).toFixed(1)+" MB":""}</small><small>${esc(x.notes||"")}</small>${docTagEditor(x)}${x.storage_path?`<button class="outline small" data-preview-doc="${x.id}">Preview / download</button>`:x.url?`<a href="${esc(x.url)}" target="_blank" rel="noopener">Open external document ↗</a>`:"<small>File reference unavailable</small>"}</div><div class="row-actions"><button class="danger" data-del-doc="${x.id}">Delete</button></div></div>`).join(""):'<div class="empty">No documents match this search, or none have been uploaded yet.</div>';
  const drive=$("docsDriveLink");if(t.drive_folder_url){drive.href=t.drive_folder_url;drive.textContent="Open this trip's Google Drive folder ↗"}else{drive.removeAttribute("href");drive.textContent="No Google Drive folder linked yet"}
  const itSel=$("docItinerary"),oldIt=itSel.value;itSel.innerHTML='<option value="">Whole trip (not linked to an activity)</option>'+its.map(x=>`<option value="${x.id}">${esc(x.item_date)} · ${esc(x.title)}</option>`).join("");if(its.some(x=>x.id===oldIt))itSel.value=oldIt;renderDocTravelers();
 }
@@ -546,16 +547,60 @@ document.addEventListener("keydown",e=>{if(e.key==="Escape"){document.querySelec
 function whoLabel(){return members.find(m=>m.id===activeTraveler)?.label||localStorage.getItem("active_traveler_label")||""}
 function renderTraveler(){const l=whoLabel();$("whoBtn").textContent="👤 "+(l||"Choose profile")+" ▾";const h=document.querySelector(".home-intro h2");if(h)h.textContent=l?`${l}'s trip, at a glance`:"Your trip, at a glance"}
 function setTraveler(id){activeTraveler=id||"";const m=members.find(x=>x.id===id);localStorage.setItem("active_traveler",activeTraveler);localStorage.setItem("active_traveler_label",m?.label||"");$("whoView").classList.remove("show");render()}
-function showWho(){$("whoList").innerHTML=members.map(m=>`<button type="button" class="who-chip${m.id===activeTraveler?" active":""}" data-who="${m.id}"><span aria-hidden="true">${esc(m.label.trim().charAt(0).toUpperCase())}</span>${esc(m.label)}</button>`).join("")||'<p class="muted">Add the first traveller below.</p>';$("whoView").classList.add("show");$("whoList").querySelector("button")?.focus()}
-function initTraveler(){const p=new URLSearchParams(location.search),w=(p.get("who")||"").toLowerCase(),hit=w&&members.find(m=>m.label.toLowerCase()===w||m.id===w);if(hit)setTraveler(hit.id);else if(!activeTraveler&&!localStorage.getItem("active_traveler_skip"))showWho();if(p.get("go")==="next"&&!goHandled){goHandled=true;setTimeout(()=>document.querySelector("#nextDocs [data-preview-doc]")?.click(),400)}}
+function showWho(){$("whoList").innerHTML=members.map(m=>`<button type="button" class="who-chip${m.id===activeTraveler?" active":""}" data-who="${m.id}"><span aria-hidden="true">${esc(m.label.trim().charAt(0).toUpperCase())}</span>${esc(m.label)}</button>`).join("")||'<p class="muted">Add the first traveller below.</p>';$("whoNames").innerHTML=members.map(m=>`<label class="it-field" style="margin:6px 0"><span>${esc(m.label)}</span><input data-names="${m.id}" value="${esc(m.match_names||"")}" placeholder="e.g. SHARMA/RAJESH, Rajesh Sharma"></label>`).join("");$("whoView").classList.add("show");$("whoList").querySelector("button")?.focus()}
+function initTraveler(){const p=new URLSearchParams(location.search),w=(p.get("who")||"").toLowerCase(),hit=w&&members.find(m=>m.label.toLowerCase()===w||m.id===w);if(hit)setTraveler(hit.id);else if(!activeTraveler&&!localStorage.getItem("active_traveler_skip"))showWho();setTimeout(()=>syncDocs(true),1200);if(p.get("go")==="next"&&!goHandled){goHandled=true;setTimeout(()=>document.querySelector("#nextDocs [data-preview-doc]")?.click(),400)}}
 $("whoList").onclick=e=>{const b=e.target.closest("[data-who]");if(b)setTraveler(b.dataset.who)};
 $("whoBtn").onclick=showWho;
 $("whoSkip").onclick=()=>{localStorage.setItem("active_traveler_skip","1");$("whoView").classList.remove("show")};
 $("whoAdd").onsubmit=async e=>{e.preventDefault();const label=$("whoName").value.trim();if(!label)return;const {error}=await sb.from("family_members").insert({label,sort_order:members.length});if(error)return notify("Could not add "+label+": "+error.message+". Run supabase-profiles-migration.sql in Supabase first.");$("whoName").value="";await loadAll(true);showWho()};
-function renderNextDocs(next){const box=$("nextDocs");if(!box)return;const docs=next?documents.filter(d=>d.trip_id===activeTrip&&d.itinerary_item_id===next.id&&(!(d.traveler_ids||[]).length||!activeTraveler||d.traveler_ids.includes(activeTraveler))):[];box.innerHTML=docs.map(d=>`<button type="button" data-preview-doc="${d.id}">📄 ${esc(d.title)}</button>`).join("")}
+function renderNextDocs(next){const box=$("nextDocs");if(!box)return;const tripDocs=documents.filter(d=>d.trip_id===activeTrip);const docs=next?tripDocs.filter(d=>d.itinerary_item_id===next.id&&(!(d.traveler_ids||[]).length||!activeTraveler||d.traveler_ids.includes(activeTraveler))):[];box.innerHTML=docs.length?docs.map(d=>`<button type="button" data-preview-doc="${d.id}">📄 ${esc(d.title)}</button>`).join(""):(next&&tripDocs.length?'<button type="button" class="ghost" data-sync-docs>🔎 Find my ticket</button>':"")}
 function renderDocTravelers(){const box=$("docTravelers");if(!box)return;const keep=new Set([...box.querySelectorAll("input:checked")].map(i=>i.value));box.innerHTML=members.length?'<span class="tiny muted">Who is this for? Leave empty for everyone.</span>'+members.map(m=>`<label class="check-row"><input type="checkbox" value="${m.id}" ${keep.has(m.id)?"checked":""}>${esc(m.label)}</label>`).join(""):""}
 function selectedTravelers(){const ids=[...document.querySelectorAll("#docTravelers input:checked")].map(i=>i.value);return ids.length?{traveler_ids:ids}:{}}
 function travelerText(d){const n=(d.traveler_ids||[]).map(id=>members.find(m=>m.id===id)?.label).filter(Boolean);return n.length?" · For: "+esc(n.join(", ")):""}
+/* ---- v8: automatic ticket matching (reads PDFs in the browser; no AI, no server) ---- */
+const PERSONAL=new Set(["Flight","Visa","Insurance"]);
+const STOPW=new Set("visit with from near trip check hotel flight train tour ticket tickets booking local transport sightseeing restaurant meal shopping other your this that".split(" "));
+const MONTHS=["jan","feb","mar","apr","may","jun","jul","aug","sep","oct","nov","dec"];
+const reEsc=x=>x.replace(/[.*+?^${}()|[\]\\\/]/g,"\\$&");
+function dateForms(iso){const [y,m,d]=String(iso||"").split("-").map(Number);if(!y)return[];const mm=MONTHS[m-1],dd=String(d),d2=dd.padStart(2,"0"),m2=String(m).padStart(2,"0");return [`${y}-${m2}-${d2}`,`${d2}/${m2}/${y}`,`${d2}-${m2}-${y}`,`${d2}.${m2}.${y}`,`${dd} ${mm}`,`${mm} ${dd}`,`${d2}${mm}`]}
+function scoreItem(it,text,doc,others){let sc=0;
+ if(dateForms(it.item_date).some(f=>new RegExp("(^|\\D)"+reEsc(f)+"(?!\\d)","i").test(text)))sc+=3;
+ const own=[it.title,it.location,it.address].join(" ").toLowerCase();
+ for(const w of new Set(own.match(/[a-z0-9]{4,}/g)||[])){if(STOPW.has(w)||!text.includes(w))continue;sc+=others.some(o=>o!==it&&[o.title,o.location,o.address].join(" ").toLowerCase().includes(w))?1:2}
+ const codes=((it.title+" "+(it.notes||"")).toUpperCase().match(/\b[A-Z0-9]{2}\s?\d{2,4}\b/g)||[]).map(c=>c.replace(/\s/g,"")),flat=text.toUpperCase().replace(/\s/g,"");
+ if(codes.some(c=>/\d/.test(c)&&/[A-Z]/.test(c)&&flat.includes(c)))sc+=4;
+ const map={Flight:"Flight",Hotel:"Hotel",Train:"Transport","Local transport":"Transport",Sightseeing:"Attraction"};
+ if(map[it.activity_type]&&map[it.activity_type]===doc.document_type)sc+=2;
+ return sc}
+function nameForms(m){const out=new Set();const src=(m.match_names||"").trim()?m.match_names:(m.label||"");src.split(/[,;\n]/).map(x=>x.trim().toLowerCase()).filter(x=>x.length>=3).forEach(x=>{out.add(x);if(x.includes("/")){const [a,b]=x.split("/").map(y=>y.trim());out.add(`${b} ${a}`);out.add(`${a} ${b}`)}else{const p=x.split(/\s+/);if(p.length>=2){out.add(`${p[p.length-1]}/${p[0]}`);out.add(`${p[p.length-1]} ${p[0]}`)}}});return [...out]}
+async function loadPdfJs(){if(window.pdfjsLib)return;await new Promise((ok,no)=>{const sc=document.createElement("script");sc.src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js";sc.onload=ok;sc.onerror=()=>no(new Error("Could not load the PDF reader. Check your connection."));document.head.appendChild(sc)});pdfjsLib.GlobalWorkerOptions.workerSrc="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js"}
+async function pdfText(path){const {data,error}=await sb.storage.from("trip-documents").download(path);if(error)throw error;const pdf=await pdfjsLib.getDocument({data:new Uint8Array(await data.arrayBuffer())}).promise;let out="";for(let p=1;p<=Math.min(pdf.numPages,8);p++){const c=await (await pdf.getPage(p)).getTextContent();out+=c.items.map(i=>i.str).join(" ")+" "}return out.toLowerCase()}
+let syncing=false;
+async function syncDocs(auto=false){
+ if(syncing||offlineMode||!sb)return;
+ const its=itinerary.filter(x=>x.trip_id===activeTrip),btn=$("syncDocsBtn");
+ const todo=documents.filter(d=>d.trip_id===activeTrip&&d.storage_path&&d.mime_type==="application/pdf"&&(!d.itinerary_item_id||!(d.traveler_ids||[]).length)&&!(auto&&localStorage.getItem("fth-sync-"+d.id)===its.length+"/"+members.length));
+ if(!todo.length){if(!auto)notify("Nothing to match. Upload PDF tickets in Wallet first, or every ticket is already linked.");return}
+ syncing=true;let linked=0,tagged=0,review=0;
+ try{await loadPdfJs();
+  for(let i=0;i<todo.length;i++){const d=todo[i];if(btn)btn.textContent=`Reading ${i+1} of ${todo.length}…`;
+   try{const text=(await pdfText(d.storage_path))+" "+[d.title,d.original_filename,d.reference].join(" ").toLowerCase();let got=false;
+    if(!d.itinerary_item_id&&its.length){const sc=its.map(it=>[scoreItem(it,text,d,its),it]).sort((a,b)=>b[0]-a[0]);
+     if(sc[0][0]>=4&&sc[0][0]-(sc[1]?sc[1][0]:0)>=1){const {error}=await sb.from("trip_documents").update({itinerary_item_id:sc[0][1].id}).eq("id",d.id);if(error)throw error;linked++;got=true}}
+    if(!(d.traveler_ids||[]).length&&PERSONAL.has(d.document_type)){const ids=members.filter(m=>nameForms(m).some(f=>text.includes(f))).map(m=>m.id);
+     if(ids.length){const {error}=await sb.from("trip_documents").update({traveler_ids:ids}).eq("id",d.id);if(error)console.warn("Could not tag people (run the v7 migration):",error.message);else tagged++}}
+    if(!d.itinerary_item_id&&!got)review++;
+    localStorage.setItem("fth-sync-"+d.id,its.length+"/"+members.length);
+   }catch(err){review++;console.warn("Ticket sync skipped",d.title,err)}}
+  await loadAll(true);
+  if(!auto||linked||tagged)notify(`Tickets: ${linked} linked to activities, ${tagged} matched to people${review?`, ${review} still need a quick tag in Wallet`:""}.`);
+ }catch(err){if(!auto)notify("Ticket sync failed: "+(err.message||err))}
+ finally{syncing=false;if($("syncDocsBtn"))$("syncDocsBtn").textContent="🔎 Match tickets to my trip"}}
+function docTagEditor(d){const its=itinerary.filter(x=>x.trip_id===activeTrip).sort((a,b)=>(a.item_date||"").localeCompare(b.item_date||""));return `<div class="doc-tag no-print"><label class="tiny">Shown on stop <select data-link-doc="${d.id}" aria-label="Show ${esc(d.title)} on stop"><option value="">Not linked</option>${its.map(x=>`<option value="${x.id}" ${x.id===d.itinerary_item_id?"selected":""}>${esc(fmtDate(x.item_date))} · ${esc(x.title)}</option>`).join("")}</select></label>${members.length?'<span class="tiny muted">For:</span>'+members.map(m=>`<label class="check-row tiny"><input type="checkbox" data-who-doc="${d.id}" value="${m.id}" ${(d.traveler_ids||[]).includes(m.id)?"checked":""}>${esc(m.label)}</label>`).join(""):""}</div>`}
+$("documentsList").addEventListener("change",async e=>{const l=e.target.closest("[data-link-doc]"),w=e.target.closest("[data-who-doc]");if(!l&&!w)return;let id,patch;if(l){id=l.dataset.linkDoc;patch={itinerary_item_id:l.value||null}}else{id=w.dataset.whoDoc;patch={traveler_ids:[...document.querySelectorAll(`[data-who-doc="${id}"]:checked`)].map(i=>i.value)}}const {error}=await sb.from("trip_documents").update(patch).eq("id",id);if(error)notify("Could not save: "+error.message);else await loadAll(true)});
+document.addEventListener("click",e=>{if(e.target.closest("[data-sync-docs]"))syncDocs(false)});
+$("whoNames").onchange=async e=>{const i=e.target.closest("[data-names]");if(!i)return;const {error}=await sb.from("family_members").update({match_names:i.value.trim()}).eq("id",i.dataset.names);if(error)notify("Could not save names: "+error.message+". Run the updated supabase-profiles-migration.sql.");else{await loadAll(true);notify("Saved. Tap “Match tickets to my trip” in Wallet to apply.")}};
+
 init();
 </script>
 </body></html>
