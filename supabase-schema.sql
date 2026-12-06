@@ -29,6 +29,7 @@ create table if not exists public.trips (
   start_date date,
   end_date date,
   currency text not null default 'INR',
+  drive_folder_url text not null default '',
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now()
 );
