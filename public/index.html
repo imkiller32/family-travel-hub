@@ -13,6 +13,86 @@
 .app{max-width:1280px;margin:auto;padding:26px 24px 60px}.topbar{display:flex;justify-content:space-between;align-items:center;gap:16px;margin-bottom:24px}.brand-dark{font:800 18px Manrope;display:flex;align-items:center;gap:10px}.brand-mark{width:36px;height:36px;border-radius:11px;background:var(--navy);color:white;display:grid;place-items:center}.user-tools{display:flex;align-items:center;gap:10px}.avatar{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;background:#e7edff;color:#2847a3;font-weight:800}.hero{background:linear-gradient(115deg,#172744,#294a91 68%,#5b7ed1);border-radius:20px;padding:27px 30px;color:white;display:flex;justify-content:space-between;align-items:center;gap:18px;position:relative;overflow:hidden}.hero:after{content:"";position:absolute;width:280px;height:280px;border:1px solid #ffffff26;border-radius:50%;right:8%;top:-190px;box-shadow:0 0 0 38px #ffffff0b,0 0 0 78px #ffffff08}.eyebrow{text-transform:uppercase;letter-spacing:.14em;font-size:10px;font-weight:700;color:#c8d6ff}.hero h1{font:800 clamp(25px,3.5vw,36px) Manrope;margin:8px 0}.hero p{margin:0;color:#dce5ff}.hero-actions{display:flex;gap:9px;position:relative;z-index:1;flex-wrap:wrap}.hero button{background:white;color:#213b83}.hero .ghost{background:#ffffff18;color:white;border:1px solid #ffffff4d}.hero .drive-link{display:inline-flex;align-items:center;gap:7px;text-decoration:none;background:#fff;color:#213b83;border-radius:10px;padding:10px 14px;font-weight:700}.hero .drive-link:hover{background:#edf2ff}
 .tripbar{display:flex;align-items:end;gap:12px;margin:22px 0 14px;flex-wrap:wrap}.trip-select{min-width:260px;flex:1;max-width:460px}.trip-select label{display:block;font-size:11px;font-weight:700;color:var(--muted);margin:0 0 6px}.trip-select select{width:100%;border:1px solid var(--line);border-radius:10px;padding:12px;background:white;font-weight:700;color:var(--ink)}.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:13px;margin:14px 0}.stat,.panel{background:white;border:1px solid var(--line);border-radius:15px;box-shadow:var(--shadow)}.stat{padding:17px 18px}.stat span{display:block;color:var(--muted);font-size:12px;font-weight:600}.stat strong{display:block;font:800 24px Manrope;margin-top:7px;letter-spacing:-.03em}.stat small{color:var(--muted)}.panel{padding:19px;margin-top:15px}.panel-head{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:14px}.panel h2{font:800 17px Manrope;margin:0}.tools{display:flex;gap:8px;flex-wrap:wrap}.tools input,.tools select{border:1px solid var(--line);border-radius:9px;padding:9px 11px;background:white;min-width:160px}.table-wrap{overflow:auto}table{border-collapse:collapse;width:100%;white-space:nowrap}th{text-align:left;color:#7b8495;font-size:10px;text-transform:uppercase;letter-spacing:.08em;background:#fafbfe}td,th{padding:12px 11px;border-bottom:1px solid var(--line)}td{font-size:12px}tr:last-child td{border:0}.pill{display:inline-block;background:var(--blue2);color:#3452ad;border-radius:20px;padding:4px 8px;font-size:10px;font-weight:700}.amount{font-weight:800;font-variant-numeric:tabular-nums}.actions{display:flex;gap:5px}.breakdown{display:grid;grid-template-columns:repeat(auto-fit,minmax(155px,1fr));gap:10px}.break-item{padding:12px;background:#fafbfe;border:1px solid var(--line);border-radius:11px}.break-item b{display:block}.break-item strong{display:block;margin:4px 0;font:800 15px Manrope}.bar{height:7px;background:#edf0f6;border-radius:20px;overflow:hidden;margin:7px 0}.bar i{display:block;height:100%;background:linear-gradient(90deg,#3559c7,#8aa5fa);border-radius:20px}.empty{text-align:center;padding:30px;color:var(--muted)}.modal{position:fixed;inset:0;background:#10182888;display:none;align-items:center;justify-content:center;padding:16px;z-index:9}.modal.show{display:flex}.dialog{width:min(620px,100%);max-height:92vh;overflow:auto;background:white;border-radius:17px;padding:22px;box-shadow:0 25px 70px #0003}.dialog-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:14px}.dialog h2{font:800 20px Manrope;margin:0}.close{background:#f1f3f7;color:#344054;padding:7px 10px}.form-grid{display:grid;grid-template-columns:1fr 1fr;gap:0 13px}.form-grid .field{margin:8px 0}.full{grid-column:1/-1}.form-actions{display:flex;justify-content:flex-end;gap:8px;margin-top:14px}.toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:#172744;color:white;padding:11px 16px;border-radius:10px;box-shadow:var(--shadow);z-index:20;max-width:90%;font-size:13px}.status{font-size:11px;color:#d6e2ff;margin-top:12px}.linkbtn{background:none;color:var(--blue);padding:0}.trip-meta{font-size:12px;color:var(--muted);margin-top:4px}
 @media(max-width:760px){.auth-shell{grid-template-columns:1fr}.auth-art{min-height:220px;padding:25px}.art-title{font-size:34px}.art-bottom{display:none}.auth-card-wrap{padding:30px 22px}.app{padding:17px 12px 40px}.hero{padding:22px;display:block}.hero-actions{margin-top:17px}.stats{grid-template-columns:1fr 1fr}.stat strong{font-size:19px}.panel{padding:14px}.form-grid{grid-template-columns:1fr}.full{grid-column:auto}.topbar{align-items:flex-start}.user-tools .user-label{display:none}}
+
+/* Mobile-first refinements */
+@media (max-width: 600px) {
+  html { -webkit-text-size-adjust: 100%; }
+  body { font-size: 14px; }
+  button, input, select, textarea { min-height: 44px; }
+  .auth-art { min-height: 170px; padding: 22px 20px; }
+  .auth-art .brand { font-size: 15px; }
+  .art-title { font-size: clamp(27px, 8vw, 34px); }
+  .auth-card-wrap { padding: 25px 18px 34px; align-items: start; }
+  .auth-card h1 { font-size: 25px; }
+  .app { padding: 14px 12px calc(34px + env(safe-area-inset-bottom)); }
+  .topbar { align-items: center; gap: 8px; margin-bottom: 15px; }
+  .brand-dark { font-size: 15px; gap: 7px; }
+  .brand-mark { width: 32px; height: 32px; flex: 0 0 32px; }
+  .user-tools { gap: 7px; }
+  .avatar { width: 30px; height: 30px; }
+  .user-tools .user-label { display: none; }
+  .user-tools button { padding: 8px 10px; min-height: 38px; }
+  .hero { border-radius: 16px; padding: 20px 17px; }
+  .hero h1 { font-size: clamp(23px, 7vw, 30px); line-height: 1.15; overflow-wrap: anywhere; }
+  .hero p { font-size: 13px; line-height: 1.45; }
+  .hero-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 16px; }
+  .hero-actions > * { min-width: 0; width: 100%; justify-content: center; text-align: center; }
+  .hero .drive-link { grid-column: 1 / -1; }
+  .hero-actions button { padding: 11px 8px; font-size: 12px; }
+  .tripbar { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 15px 0 12px; align-items: stretch; }
+  .trip-select { grid-column: 1 / -1; min-width: 0; max-width: none; }
+  .trip-select select { min-height: 46px; }
+  .tripbar > button { width: 100%; padding: 10px 8px; font-size: 12px; }
+  .stats { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin: 10px 0; }
+  .stat { padding: 13px 12px; border-radius: 12px; min-width: 0; }
+  .stat span { font-size: 11px; line-height: 1.35; }
+  .stat strong { font-size: clamp(17px, 5vw, 21px); overflow-wrap: anywhere; }
+  .stat small { font-size: 10px; line-height: 1.35; }
+  .panel { padding: 13px 11px; margin-top: 11px; border-radius: 13px; }
+  .panel-head { align-items: flex-start; gap: 10px; }
+  .panel h2 { font-size: 16px; }
+  .panel-head > .tiny { max-width: 45%; text-align: right; }
+  .breakdown { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 7px; }
+  .break-item { min-width: 0; padding: 10px 9px; }
+  .break-item b { font-size: 12px; overflow-wrap: anywhere; }
+  .break-item strong { font-size: 14px; overflow-wrap: anywhere; }
+  .panel .tools { display: grid; grid-template-columns: 1fr 1fr; width: 100%; gap: 7px; }
+  .tools input { grid-column: 1 / -1; min-width: 0; width: 100%; }
+  .tools select { min-width: 0; width: 100%; }
+  .tools button { width: 100%; padding: 9px 7px; font-size: 12px; }
+  .table-wrap { overflow: visible; }
+  .table-wrap table, .table-wrap tbody { display: block; width: 100%; white-space: normal; }
+  .table-wrap thead { display: none; }
+  .table-wrap tbody tr { display: block; background: #fff; border: 1px solid var(--line); border-radius: 12px; margin: 9px 0; padding: 5px 10px; box-shadow: 0 4px 14px #18264b08; }
+  .table-wrap tbody td { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; padding: 9px 0; border-bottom: 1px solid #eef0f4; font-size: 12px; text-align: right; overflow-wrap: anywhere; }
+  .table-wrap tbody td::before { content: attr(data-label); flex: 0 0 100px; text-align: left; color: var(--muted); font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; }
+  .table-wrap tbody td:nth-child(3) b, .table-wrap tbody td:nth-child(5) { min-width: 0; overflow-wrap: anywhere; }
+  .table-wrap tbody td:nth-child(4) { font-size: 14px; }
+  .table-wrap tbody td:last-child { border-bottom: 0; align-items: center; }
+  .table-wrap tbody td:last-child::before { align-self: center; }
+  .actions { justify-content: flex-end; flex-wrap: wrap; }
+  .actions button { min-height: 38px; padding: 8px 11px; }
+  .dialog { width: 100%; max-height: min(92dvh, 780px); padding: 18px 15px; border-radius: 16px; }
+  .modal { padding: 8px; align-items: flex-end; }
+  .dialog-head { position: sticky; top: -18px; z-index: 2; background: white; padding: 5px 0 12px; }
+  .dialog h2 { font-size: 18px; }
+  .form-grid { grid-template-columns: 1fr; }
+  .form-grid .full { grid-column: auto; }
+  .form-actions { position: sticky; bottom: -18px; background: white; padding: 12px 0 4px; }
+  .form-actions button { flex: 1; }
+  .toast { bottom: calc(12px + env(safe-area-inset-bottom)); width: calc(100% - 24px); text-align: center; }
+}
+@media (max-width: 380px) {
+  .app { padding-left: 9px; padding-right: 9px; }
+  .stats { gap: 6px; }
+  .stat { padding: 11px 9px; }
+  .stat strong { font-size: 17px; }
+  .breakdown { grid-template-columns: 1fr 1fr; }
+  .table-wrap tbody td::before { flex-basis: 82px; }
+  .hero-actions { grid-template-columns: 1fr; }
+  .hero .drive-link { grid-column: auto; }
+}
+
 </style>
 </head>
 <body>
@@ -96,7 +176,7 @@ function cleanupRealtime(){if(realtime&&sb)sb.removeChannel(realtime);realtime=n
 function subscribeRealtime(){cleanupRealtime();realtime=sb.channel("family-travel-live").on("postgres_changes",{event:"*",schema:"public",table:"trips"},()=>loadAll(true)).on("postgres_changes",{event:"*",schema:"public",table:"expenses"},()=>loadAll(true)).subscribe(status=>{$("syncStatus").textContent=status==="SUBSCRIBED"?"● Live sync connected":"Sync: "+status.toLowerCase()})}
 async function loadAll(silent=false){try{const [t,e]=await Promise.all([sb.from("trips").select("*").order("created_at",{ascending:true}),sb.from("expenses").select("*").order("created_at",{ascending:true})]);if(t.error)throw t.error;if(e.error)throw e.error;trips=t.data||[];expenses=e.data||[];if(!trips.length){await seedJapan();return}if(!activeTrip||!trips.some(x=>x.id===activeTrip))activeTrip=trips[0].id;render();if(!silent)$("syncStatus").textContent="● Shared cloud data loaded"}catch(err){notify("Could not load shared data: "+err.message);$("syncStatus").textContent="Database connection issue"}}
 async function seedJapan(){const {data:trip,error}=await sb.from("trips").insert({name:"Japan Trip 2026–27",destination:"Tokyo · Osaka · Mount Fuji, Japan",start_date:"2026-12-26",end_date:"2027-01-06",currency:"INR"}).select().single();if(error)throw error;const rows=JAPAN_EXPENSES.map(x=>({...x,trip_id:trip.id}));const {error:exErr}=await sb.from("expenses").insert(rows);if(exErr)throw exErr;activeTrip=trip.id;await loadAll();notify("Your Japan trip and all 18 original expense entries have been added.")}
-function render(){const sel=$("tripSelect"),prev=activeTrip;sel.innerHTML=trips.map(t=>`<option value="${t.id}">${esc(t.name)}</option>`).join("");if(prev&&trips.some(t=>t.id===prev))sel.value=prev;else if(trips[0]){activeTrip=trips[0].id;sel.value=activeTrip}const t=trips.find(x=>x.id===activeTrip);if(!t)return;const driveBtn=$("driveFolderBtn");if(t.drive_folder_url){driveBtn.href=t.drive_folder_url;driveBtn.classList.remove("hidden")}else{driveBtn.removeAttribute("href");driveBtn.classList.add("hidden")}const list=expenses.filter(x=>x.trip_id===activeTrip);const total=list.reduce((s,x)=>s+Number(x.amount||0),0),sums={};list.forEach(x=>sums[x.category]=(sums[x.category]||0)+Number(x.amount||0));const sorted=Object.entries(sums).sort((a,b)=>b[1]-a[1]);$("heroTitle").textContent=t.name;$("heroSubtitle").textContent=[t.destination,t.start_date&&t.end_date?new Date(t.start_date+"T00:00:00").toLocaleDateString()+" – "+new Date(t.end_date+"T00:00:00").toLocaleDateString():""].filter(Boolean).join(" · ")||"Your shared family trip";$("total").textContent=money(total,t.currency);$("count").textContent=list.length;$("largest").textContent=sorted[0]?.[0]||"—";$("largestAmount").textContent=sorted[0]?money(sorted[0][1],t.currency):"—";$("average").textContent=money(list.length?total/list.length:0,t.currency);$("breakdown").innerHTML=sorted.map(([k,v])=>`<div class="break-item"><b>${esc(k)}</b><strong>${money(v,t.currency)}</strong><div class="bar"><i style="width:${total?v/total*100:0}%"></i></div><span class="tiny muted">${total?(v/total*100).toFixed(1):0}% of trip spend</span></div>`).join("")||'<span class="muted tiny">No expenses yet.</span>';$("tripMeta").textContent=`${t.destination||"Destination not set"} · ${list.length} expense entries`;const filter=$("categoryFilter"),old=filter.value,cats=[...new Set(list.map(x=>x.category))].sort();filter.innerHTML='<option value="">All categories</option>'+cats.map(c=>`<option value="${esc(c)}">${esc(c)}</option>`).join("");filter.value=cats.includes(old)?old:"";const q=$("search").value.toLowerCase();const shown=list.filter(x=>(!filter.value||x.category===filter.value)&&[x.date,x.category,x.location,x.remark,x.vendor,x.notes].join(" ").toLowerCase().includes(q));$("emptyState").classList.toggle("hidden",shown.length>0);$("expenseRows").innerHTML=shown.map(x=>`<tr><td>${esc(x.date||"—")}</td><td><span class="pill">${esc(x.category)}</span></td><td><b>${esc(x.location)}</b></td><td class="amount">${money(x.amount,t.currency)}</td><td><div>${esc(x.remark||"")}</div><div class="muted">${esc(x.vendor||"")}</div>${x.notes?`<div class="muted">${esc(x.notes)}</div>`:""}</td><td><div class="actions"><button class="secondary small" data-edit-exp="${x.id}">Edit</button><button class="danger small" data-del-exp="${x.id}">Delete</button></div></td></tr>`).join("");}
+function render(){const sel=$("tripSelect"),prev=activeTrip;sel.innerHTML=trips.map(t=>`<option value="${t.id}">${esc(t.name)}</option>`).join("");if(prev&&trips.some(t=>t.id===prev))sel.value=prev;else if(trips[0]){activeTrip=trips[0].id;sel.value=activeTrip}const t=trips.find(x=>x.id===activeTrip);if(!t)return;const driveBtn=$("driveFolderBtn");if(t.drive_folder_url){driveBtn.href=t.drive_folder_url;driveBtn.classList.remove("hidden")}else{driveBtn.removeAttribute("href");driveBtn.classList.add("hidden")}const list=expenses.filter(x=>x.trip_id===activeTrip);const total=list.reduce((s,x)=>s+Number(x.amount||0),0),sums={};list.forEach(x=>sums[x.category]=(sums[x.category]||0)+Number(x.amount||0));const sorted=Object.entries(sums).sort((a,b)=>b[1]-a[1]);$("heroTitle").textContent=t.name;$("heroSubtitle").textContent=[t.destination,t.start_date&&t.end_date?new Date(t.start_date+"T00:00:00").toLocaleDateString()+" – "+new Date(t.end_date+"T00:00:00").toLocaleDateString():""].filter(Boolean).join(" · ")||"Your shared family trip";$("total").textContent=money(total,t.currency);$("count").textContent=list.length;$("largest").textContent=sorted[0]?.[0]||"—";$("largestAmount").textContent=sorted[0]?money(sorted[0][1],t.currency):"—";$("average").textContent=money(list.length?total/list.length:0,t.currency);$("breakdown").innerHTML=sorted.map(([k,v])=>`<div class="break-item"><b>${esc(k)}</b><strong>${money(v,t.currency)}</strong><div class="bar"><i style="width:${total?v/total*100:0}%"></i></div><span class="tiny muted">${total?(v/total*100).toFixed(1):0}% of trip spend</span></div>`).join("")||'<span class="muted tiny">No expenses yet.</span>';$("tripMeta").textContent=`${t.destination||"Destination not set"} · ${list.length} expense entries`;const filter=$("categoryFilter"),old=filter.value,cats=[...new Set(list.map(x=>x.category))].sort();filter.innerHTML='<option value="">All categories</option>'+cats.map(c=>`<option value="${esc(c)}">${esc(c)}</option>`).join("");filter.value=cats.includes(old)?old:"";const q=$("search").value.toLowerCase();const shown=list.filter(x=>(!filter.value||x.category===filter.value)&&[x.date,x.category,x.location,x.remark,x.vendor,x.notes].join(" ").toLowerCase().includes(q));$("emptyState").classList.toggle("hidden",shown.length>0);$("expenseRows").innerHTML=shown.map(x=>`<tr><td data-label="Date">${esc(x.date||"—")}</td><td data-label="Category"><span class="pill">${esc(x.category)}</span></td><td data-label="Location / item"><b>${esc(x.location)}</b></td><td data-label="Amount" class="amount">${money(x.amount,t.currency)}</td><td data-label="Booking details"><div>${esc(x.remark||"")}</div><div class="muted">${esc(x.vendor||"")}</div>${x.notes?`<div class="muted">${esc(x.notes)}</div>`:""}</td><td data-label="Actions"><div class="actions"><button class="secondary small" data-edit-exp="${x.id}">Edit</button><button class="danger small" data-del-exp="${x.id}">Delete</button></div></td></tr>`).join("");}
 $("tripSelect").onchange=()=>{activeTrip=$("tripSelect").value;render()};$("search").oninput=render;$("categoryFilter").onchange=render;
 function openModal(id){$(id).classList.add("show")}function closeModal(id){$(id).classList.remove("show")}
 document.querySelectorAll("[data-close]").forEach(b=>b.onclick=()=>closeModal(b.dataset.close));
